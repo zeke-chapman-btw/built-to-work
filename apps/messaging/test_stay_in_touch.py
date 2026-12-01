@@ -47,7 +47,7 @@ class StayInTouchTests(TestCase):
              patch("apps.messaging.stay_in_touch._send", return_value=True) as send:
             self.assertEqual(sit.run_pass(), 1)
         subject, body = send.call_args.args[1], send.call_args.args[2]
-        self.assertIn("Watkinsville", body)
+        self.assertIn("Watkinsville", body)  # no company signature in tests, so the address is added
         self.assertIn("at one of our events", body)
         ask = StayInTouchAsk.objects.get()
         url = sit.link(ask)
@@ -109,3 +109,7 @@ class StayInTouchTests(TestCase):
                                      end_at=datetime(2026, 4, 25, 22, tzinfo=tz.utc))
         ParticipantAcquisition.objects.create(participant=self.ann_dup, channel="event", event=event)
         self.assertEqual(sit.event_phrase(self.ann_dup), "at Talladega in April 2026")
+
+    def test_address_left_out_when_signature_has_it(self):
+        with patch("apps.messaging.signatures.company", return_value="<p>1725 Electric Ave</p>"):
+            self.assertNotIn("Watkinsville", sit.compose("Ann", "https://x.test/l")[1])

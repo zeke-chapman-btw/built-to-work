@@ -17,7 +17,7 @@
 {% elif values.state == 'paused' %}<form method="post" class="bar">{% csrf_token %}<input type="hidden" name="action" value="resume"><button class="button" type="submit">Resume</button></form>{% endif %}
 </section>
 <section class="card"><h2>What it looks like</h2><p class="lead">Example for someone named Jordan. Their link opens <a href="{% url 'messaging:stay-in-touch-preview' %}" target="_blank" rel="noopener">this page</a> (the preview saves nothing).</p>
-<div class="mail"><p class="subj">{{ preview_subject }}</p>{{ preview_body }}</div>
+<div class="mail"><p class="subj">{{ preview_subject }}</p>{{ preview_body }}{% if signature_html %}<div style="margin-top:14px;white-space:normal">{{ signature_html|safe }}</div>{% endif %}</div>
 <form method="post" class="bar">{% csrf_token %}<input type="hidden" name="action" value="test"><button class="button secondary" type="submit">Send me a test</button><span class="lead">Goes only to {{ request.user.email|default:'your email' }}.</span></form></section>
 {% if values.state == 'draft' or values.state == 'paused' %}<section class="card"><h2>Change the wording</h2><form method="post">{% csrf_token %}<input type="hidden" name="action" value="save">{% for field in form %}<div class="field"><label for="{{ field.id_for_label }}"><strong>{{ field.label }}</strong></label><br>{{ field }}{% if field.help_text %}<br><small class="lead">{{ field.help_text }}</small>{% endif %}{{ field.errors }}</div>{% endfor %}<button class="button" type="submit">Save wording</button></form></section>{% endif %}
 </div>{% endblock %}

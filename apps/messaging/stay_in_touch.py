@@ -32,8 +32,15 @@ DEFAULT_BODY = (
     "If you don't answer, we won't add you to our news list.\n\n"
     "Thanks,\nThe Built to Work team"
 )
-FOOTER = ("\n\nBuilt to Work · 1725 Electric Ave, Unit 210, Watkinsville, GA 30677\n"
-          "You're getting this one-time email because you gave us your email address at a Built to Work event.")
+ADDRESS = "Built to Work · 1725 Electric Ave, Unit 210, Watkinsville, GA 30677"
+WHY = "You're getting this one-time email because you gave us your email address at a Built to Work event."
+
+
+def footer():
+    """Why they got it, plus our mailing address unless the company signature already shows it."""
+    import html, re
+    signature = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", signatures.company() or ""))).replace("\xa0", " ")
+    return "\n\n" + WHY + ("" if "Electric Ave" in signature else "\n" + ADDRESS)
 
 
 # ---- settings -----------------------------------------------------------------------------------
@@ -132,7 +139,7 @@ def compose(first_name, url, values=None, event="at one of our events"):
     body = values["body"].replace("{first_name}", name).replace("{link}", url).replace("{event}", event)
     if "{link}" not in values["body"]:
         body = f"{body.rstrip()}\n\n{url}"
-    return values["subject"], body.rstrip() + FOOTER
+    return values["subject"], body.rstrip() + footer()
 
 
 def _send(address, subject, body):

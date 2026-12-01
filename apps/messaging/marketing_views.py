@@ -202,7 +202,7 @@ class StayInTouchForm(forms.Form):
     body = forms.CharField(label="Email", widget=forms.Textarea(attrs={"rows": 14}),
                            help_text="{first_name} becomes their first name. {event} becomes the event we met them at, like “at Talladega in April 2026” "
                                      "(or “at one of our events” if we don't know). {link} becomes their personal link. "
-                                     "Our address and why they're getting it are added at the bottom automatically.")
+                                     "Why they're getting it is added at the bottom, and the company signature (with our address) under that.")
     per_day = forms.IntegerField(label="Send at most this many per day", min_value=1, max_value=2000)
 
 
@@ -249,10 +249,10 @@ def stay_in_touch_admin(request):
             messages.success(request, "Resumed.")
             return redirect(here)
     subject, body = sit.compose("Jordan", "https://app.builttoworkusa.com/messaging/stay-in-touch/…", values, "at Talladega in April 2026")
-    from . import store
+    from . import signatures, store
     return render(request, "messaging/stay_in_touch_admin.html", {
         "form": form, "values": values, "stats": sit.stats(), "preview_subject": subject, "preview_body": body,
-        "sending_on": store.automatic_sending_enabled(), "email_ready": bool(store.email_settings().get("source")),
+        "sending_on": store.automatic_sending_enabled(), "signature_html": signatures.company(), "email_ready": bool(store.email_settings().get("source")),
         "back": reverse("messaging:connections") + "#stay-in-touch",
     })
 
