@@ -107,10 +107,23 @@ class MailchimpTests(TestCase):
                 return _Resp({"lists": [{"id": "aud1", "name": "BTW", "stats": {"member_count": 0}}]})
             return _Resp({"webhooks": []} if req.get_method() == "GET" else {})
         with patch("apps.messaging.mailchimp.request.urlopen", side_effect=fake):
-            response = self.client.post(reverse("messaging:mailchimp-setup"), {"api_key": "abc123-us21"})
+            response = self.client.post(reverse("messaging:mailchimp-setup"), {"api_key": "abc123-us21"}, follow=True)
             self.assertContains(response, "BTW (0 contacts)", status_code=200)
             self.client.post(reverse("messaging:mailchimp-setup"), {"step": "audience", "audience_id": "aud1"})
         return calls
+
+    def test_key_step_in_pop_up_opens_the_audience_step(self):
+        def fake(req, timeout):
+            return _Resp({"lists": [{"id": "aud1", "name": "BTW", "stats": {"member_count": 0}}]})
+        with patch("apps.messaging.mailchimp.request.urlopen", side_effect=fake):
+            response = self.client.post(reverse("messaging:mailchimp-setup"), {"api_key": "abc123-us21"}, HTTP_X_BTW_EDITOR="1")
+            self.assertEqual(response["X-BTW-Editor"], "1")
+            step = response.json()["next"]
+            panel = self.client.get(step, HTTP_X_BTW_EDITOR="1")
+        self.assertEqual(panel.status_code, 200)
+        self.assertEqual(panel["X-BTW-Editor"], "1")
+        self.assertContains(panel, "BTW (0 contacts)")
+        self.assertContains(panel, 'name="step" value="audience"')
 
     def test_connect_stores_key_encrypted_and_registers_webhook(self):
         calls = self.connect()

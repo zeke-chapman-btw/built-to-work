@@ -101,6 +101,21 @@ def mailchimp_setup(request):
             context={"form": form, "page_title": "Choose the Mailchimp audience", "save_label": "Connect", "back": home,
                      "editor_context": "People who said yes to marketing email will be added here.",
                      "fields_template": "messaging/audience_fields.html"})
+    if request.method == "GET" and request.GET.get("step") == "audience" and pending:
+        from . import crypto
+        try:
+            options = mailchimp.audiences(crypto.decrypt(pending, "mailchimp-pending"))
+        except mailchimp.MailchimpError as exc:
+            options = []
+            messages.error(request, str(exc))
+        if options:
+            audience = MailchimpAudienceForm(initial={"audience_id": options[0][0]})
+            audience.fields["audience_id"].choices = [(i, f"{n} ({c} contacts)") for i, n, c in options]
+            return editor_response(request, template="messaging/connection_edit_page.html",
+                panel="messaging/connection_edit_panel.html", context={
+                    "form": audience, "page_title": "Choose the Mailchimp audience", "save_label": "Connect",
+                    "back": home, "editor_context": "People who said yes to marketing email will be added here.",
+                    "fields_template": "messaging/audience_fields.html"})
     form = MailchimpKeyForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         api_key = form.cleaned_data["api_key"].strip()
@@ -114,13 +129,14 @@ def mailchimp_setup(request):
             else:
                 from . import crypto
                 request.session["btw_mailchimp_key"] = crypto.encrypt(api_key, "mailchimp-pending")
-                audience = MailchimpAudienceForm(initial={"audience_id": options[0][0]})
-                audience.fields["audience_id"].choices = [(i, f"{n} ({c} contacts)") for i, n, c in options]
-                return editor_response(request, template="messaging/connection_edit_page.html",
-                    panel="messaging/connection_edit_panel.html", context={
-                        "form": audience, "page_title": "Choose the Mailchimp audience", "save_label": "Connect",
-                        "back": home, "editor_context": "People who said yes to marketing email will be added here.",
-                        "fields_template": "messaging/audience_fields.html"})
+                step_url = reverse("messaging:mailchimp-setup") + "?step=audience"
+                if request.headers.get("X-BTW-Editor") == "1":
+                    from django.http import JsonResponse
+                    response = JsonResponse({"next": step_url})
+                    response["X-BTW-Editor"] = "1"
+                    response["Cache-Control"] = "no-store"
+                    return response
+                return redirect(step_url)
     return editor_response(request, template="messaging/connection_edit_page.html", panel="messaging/connection_edit_panel.html",
         context={"form": form, "page_title": "Connect Mailchimp", "save_label": "Next", "back": home,
                  "editor_context": "The key is stored encrypted and never shown again.",
