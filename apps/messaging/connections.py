@@ -115,6 +115,7 @@ def _tiles(c):
             ("signature", "Company signature", "Added to automatic emails", _on(c["company_signature"], "Set", "Not set"), "pen", "slate"),
             ("statements", "Pay statement emails", "Uses automatic email · tells staff a statement is ready", _on(c["statement_notices"]["on"]), "receipt", "slate"),
             ("templates", "Message wording", "Saved texts and emails staff pick from", ("Edit", ""), "pen", "slate"),
+            ("signup-thanks", "Thank-you email", "Sent after someone finishes the online sign-up", _thanks_status(), "mail", "teal"),
             ("stay-in-touch", "Stay-in-touch email", "One-time email asking past participants about news", _stay_status(), "megaphone", "amber"),
         ]),
     ]
@@ -123,10 +124,17 @@ def _tiles(c):
         out.append({"label": label, "note": note, "items": [
             {"key": key, "name": name, "purpose": purpose, "status": status, "icon": icon, "tone": tone,
              "url": {"stripe": reverse("billing:settings"), "templates": reverse("messaging:templates"),
-                     "stay-in-touch": reverse("messaging:stay-in-touch-admin")}.get(key, f"#{key}"),
-             "page": key in ("stripe", "templates", "stay-in-touch")}
+                     "stay-in-touch": reverse("messaging:stay-in-touch-admin"),
+                     "signup-thanks": reverse("messaging:signup-thanks-admin")}.get(key, f"#{key}"),
+             "page": key in ("stripe", "templates", "stay-in-touch", "signup-thanks")}
             for key, name, purpose, status, icon, tone in items]})
     return out
+
+
+def _thanks_status():
+    from .models import ConnectionSetting
+    row = ConnectionSetting.objects.filter(key="signup_thanks").first()
+    return ("On", "g") if row and (row.values or {}).get("enabled") else ("Off", "")
 
 
 def _stay_status():

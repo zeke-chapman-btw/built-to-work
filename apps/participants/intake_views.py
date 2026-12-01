@@ -1,3 +1,4 @@
+import logging
 from apps.internal_ui.people_editors import people_render, people_review_saved
 """Private intake sessions and staff review UI. Never expose matched people publicly."""
 import secrets
@@ -180,6 +181,11 @@ def wizard(request, session_id):
                 complete_session(session_id=session.pk, actor=request.user)
                 from apps.messaging.intake import apply_choice
                 apply_choice(session.pk)
+                try:
+                    from apps.messaging.signup_thanks import queue as queue_thanks
+                    queue_thanks(session.pk)
+                except Exception:  # a thank-you email never blocks finishing the sign-up
+                    logging.getLogger(__name__).exception("SIGNUP_THANKS_QUEUE_FAILED")
                 return redirect("participants:intake-session", session_id=session.pk)
         except ValidationError as exc:
             _errors(form, exc)

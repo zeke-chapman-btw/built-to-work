@@ -93,6 +93,11 @@ def _work():
         except Exception:
             log.exception("CULTURE_INDEX_SYNC_FAILED")
         try:
+            from .signup_thanks import run_pass as signup_thanks_pass
+            signup_thanks_pass()
+        except Exception:
+            log.exception("SIGNUP_THANKS_PASS_FAILED")
+        try:
             from .stay_in_touch import run_pass as stay_in_touch_pass
             stay_in_touch_pass()
         except Exception:

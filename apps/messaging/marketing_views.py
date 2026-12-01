@@ -302,3 +302,46 @@ def stay_in_touch(request, token):
 def stay_in_touch_preview(request):
     """What people see from the email link. Saves nothing."""
     return _stay_page(request, None, preview=True)
+
+
+# ---- Thank-you email after online sign-up --------------------------------------------------------
+
+class SignupThanksForm(forms.Form):
+    enabled = forms.BooleanField(label="Send it after every online sign-up", required=False)
+    subject = forms.CharField(label="Subject", max_length=150)
+    body = forms.CharField(label="Email", widget=forms.Textarea(attrs={"rows": 12}),
+                           help_text="{first_name} becomes their first name. The company signature is added underneath.")
+
+
+@login_required(login_url="/admin/login/")
+@require_http_methods(["GET", "POST"])
+def signup_thanks_admin(request):
+    from apps.participants.intake_lifecycle import require_admin
+    from . import signatures, signup_thanks as st, store
+    require_admin(request.user)
+    here = reverse("messaging:signup-thanks-admin")
+    values = st.config()
+    form = SignupThanksForm(initial={k: values[k] for k in ("enabled", "subject", "body")})
+    if request.method == "POST":
+        if request.POST.get("action") == "test":
+            address = (request.user.email or "").strip()
+            try:
+                if not address:
+                    raise RuntimeError("your staff account has no email address")
+                st.send_test(address)
+                messages.success(request, f"Test sent to {address}.")
+            except Exception as exc:
+                messages.error(request, f"The test couldn't be sent: {exc}")
+            return redirect(here)
+        form = SignupThanksForm(request.POST)
+        if form.is_valid():
+            st.save_config(request.user, **form.cleaned_data)
+            messages.success(request, "Saved. " + ("It now goes out after each online sign-up." if form.cleaned_data["enabled"]
+                                                   else "It's off, so nothing is sent."))
+            return redirect(here)
+    subject, body = st.compose("Jordan", values)
+    return render(request, "messaging/signup_thanks_admin.html", {
+        "form": form, "values": values, "stats": st.stats(), "preview_subject": subject, "preview_body": body,
+        "signature_html": signatures.company(), "sending_on": store.automatic_sending_enabled(),
+        "back": "form" if request.GET.get("from") == "form" else "",
+    })

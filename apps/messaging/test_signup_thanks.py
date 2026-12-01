@@ -1,0 +1,56 @@
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+
+from apps.participants import test_intake_ui_11b as intake_ui
+
+from . import signup_thanks as st
+from .models import SignupThanks
+from .test_marketing import SignupCheckboxTests
+
+
+class SignupThanksTests(TestCase):
+    setUp = intake_ui.IntakeUI11BTests.setUp
+    answers = intake_ui.IntakeUI11BTests.answers
+    begin = intake_ui.IntakeUI11BTests.begin
+    step = intake_ui.IntakeUI11BTests.step
+    consent_step = SignupCheckboxTests.consent_step
+    run_signup = SignupCheckboxTests.run_signup
+
+    def test_off_by_default_queues_nothing(self):
+        self.run_signup(False)
+        self.assertFalse(SignupThanks.objects.exists())
+
+    def test_on_queues_and_sends_once(self):
+        st.save_config(None, enabled=True)
+        session = self.run_signup(False)
+        rows = list(SignupThanks.objects.all())
+        if session.event_id:  # event sign-ups get a ticket instead
+            self.assertEqual(rows, [])
+            return
+        self.assertEqual(len(rows), 1)
+        with patch("apps.messaging.store.automatic_sending_enabled", return_value=True), \
+             patch("apps.messaging.signup_thanks._send", return_value=True) as send:
+            self.assertEqual(st.run_pass(), 1)
+            self.assertEqual(st.run_pass(), 0)
+        self.assertIn("Thanks for signing up", send.call_args.args[1])
+
+    def test_event_sessions_skipped(self):
+        st.save_config(None, enabled=True)
+        session = self.run_signup(False)
+        if not session.event_id:
+            self.skipTest("this fixture signs up online")
+        self.assertFalse(SignupThanks.objects.exists())
+
+
+class SignupThanksPageTests(TestCase):
+    def test_admin_page_and_save(self):
+        admin = get_user_model().objects.create_superuser(username="st-admin", password="x-test-only", email="b@example.test")
+        self.client.force_login(admin, backend="django.contrib.auth.backends.ModelBackend")
+        url = reverse("messaging:signup-thanks-admin")
+        self.assertContains(self.client.get(url + "?from=form"), "Hi Jordan")
+        self.client.post(url, {"action": "save", "enabled": "on", "subject": "Thanks!", "body": "Hi {first_name}"})
+        self.assertTrue(st.config()["enabled"])
+        self.assertEqual(st.compose("ann")[1], "Hi Ann")

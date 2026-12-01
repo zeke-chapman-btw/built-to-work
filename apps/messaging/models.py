@@ -102,6 +102,7 @@ class ConnectionSetting(models.Model):
         STATEMENT_NOTICES = "statement_notices", "Pay statement emails"
         CULTURE_INDEX = "cultureindex", "Culture Index"
         STAY_IN_TOUCH = "stay_in_touch", "Stay-in-touch email"
+        SIGNUP_THANKS = "signup_thanks", "Thank-you email after online sign-up"
 
     key = models.CharField(max_length=20, choices=Key.choices, unique=True)
     values = models.JSONField(default=dict, blank=True)
@@ -348,3 +349,29 @@ class CultureIndexResult(models.Model):
 
     def __str__(self):
         return f"Culture Index · {self.name or self.email}"
+
+
+
+class SignupThanks(models.Model):
+    """The thank-you email after someone finishes the online sign-up form (one per sign-up)."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Waiting to send"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Couldn't send"
+        SKIPPED = "skipped", "Not sent"
+
+    session = models.OneToOneField("participants.IntakeSession", on_delete=models.CASCADE, related_name="+")
+    participant = models.ForeignKey("participants.Participant", on_delete=models.CASCADE, related_name="+")
+    address = models.EmailField()
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.QUEUED, db_index=True)
+    detail = models.CharField(max_length=240, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ("-created_at", "-pk")
+
+    def __str__(self):
+        return f"Sign-up thank-you · {self.address}"
