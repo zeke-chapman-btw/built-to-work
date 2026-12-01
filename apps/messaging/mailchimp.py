@@ -92,6 +92,9 @@ def subscriber_hash(email):
 def tags_for(participant):
     """Plain tags staff can pick in Mailchimp: trade, state, seeking work, travel, events."""
     tags = []
+    consent = getattr(participant, "marketing_consent", None)
+    if consent is not None and consent.texts:
+        tags.append("Texts OK")
     if participant.state:
         tags.append(f"State: {participant.state.strip()}")
     profile = getattr(participant, "career_profile", None)

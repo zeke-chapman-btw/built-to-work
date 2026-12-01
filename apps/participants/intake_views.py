@@ -174,7 +174,8 @@ def wizard(request, session_id):
                 if step == 2:
                     # Optional and separate from the required consent: ticking it is the only way to opt in.
                     from apps.messaging.intake import remember_choice
-                    remember_choice(session, request.POST.get("marketing_email") == "yes")
+                    remember_choice(session, request.POST.get("marketing_email") == "yes",
+                                    texts=request.POST.get("marketing_texts") == "yes")
             if step == 5:
                 complete_session(session_id=session.pk, actor=request.user)
                 from apps.messaging.intake import apply_choice
@@ -193,7 +194,14 @@ def wizard(request, session_id):
         "contract": session.form_version.snapshot,
         "prior_answers": session.answers, "revision": session_revision(session),
         "previous_step": step - 1, "marketing_wording": _marketing_wording(),
-        "marketing_checked": bool((session.context or {}).get("marketing_email", {}).get("opt_in"))})
+        "marketing_checked": bool((session.context or {}).get("marketing_email", {}).get("opt_in")),
+        "text_marketing_wording": _text_wording(),
+        "texts_checked": bool((session.context or {}).get("marketing_texts", {}).get("opt_in"))})
+
+
+def _text_wording():
+    from apps.messaging.models import TEXT_MARKETING_WORDING
+    return TEXT_MARKETING_WORDING
 
 
 def _marketing_wording():

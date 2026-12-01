@@ -200,7 +200,8 @@ def bounce_clear(request, participant_id):
 class StayInTouchForm(forms.Form):
     subject = forms.CharField(label="Subject", max_length=150)
     body = forms.CharField(label="Email", widget=forms.Textarea(attrs={"rows": 14}),
-                           help_text="{first_name} becomes their first name. {link} becomes their personal link. "
+                           help_text="{first_name} becomes their first name. {event} becomes the event we met them at, like “at Talladega in April 2026” "
+                                     "(or “at one of our events” if we don't know). {link} becomes their personal link. "
                                      "Our address and why they're getting it are added at the bottom automatically.")
     per_day = forms.IntegerField(label="Send at most this many per day", min_value=1, max_value=2000)
 
@@ -247,7 +248,7 @@ def stay_in_touch_admin(request):
             sit.resume(request.user)
             messages.success(request, "Resumed.")
             return redirect(here)
-    subject, body = sit.compose("Jordan", "https://app.builttoworkusa.com/messaging/stay-in-touch/…", values)
+    subject, body = sit.compose("Jordan", "https://app.builttoworkusa.com/messaging/stay-in-touch/…", values, "at Talladega in April 2026")
     from . import store
     return render(request, "messaging/stay_in_touch_admin.html", {
         "form": form, "values": values, "stats": sit.stats(), "preview_subject": subject, "preview_body": body,
@@ -262,19 +263,26 @@ def _stay_page(request, ask, *, preview=False):
     saved = False
     if request.method == "POST" and not preview:
         choice = request.POST.get("choice")
-        wants_email = choice != "none" and request.POST.get("email") == "yes"
-        wants_texts = choice != "none" and request.POST.get("texts") == "yes"
-        sit.record_answer(ask, wants_email=wants_email, wants_texts=wants_texts)
+        if choice not in ("email", "text", "both", "none"):
+            return _stay_render(request, ask, preview, missing=True)
+        sit.record_answer(ask, wants_email=choice in ("email", "both"), wants_texts=choice in ("text", "both"))
         saved = True
     elif request.method == "POST":
+        if request.POST.get("choice") not in ("email", "text", "both", "none"):
+            return _stay_render(request, ask, preview, missing=True)
         saved = True
+    return _stay_render(request, ask, preview, saved=saved)
+
+
+def _stay_render(request, ask, preview, saved=False, missing=False):
+    from .models import TEXT_MARKETING_WORDING
+    choice = request.POST.get("choice", "")
     person = ask.participant if ask else None
-    return render(request, "messaging/stay_in_touch_page.html", {
+    return render(request, "messaging/stay_in_touch_page.html", {"missing": missing,
         "name": ((person.preferred_name or person.first_name).strip().title() if person else "") or "there",
         "ask": ask, "saved": saved, "preview": preview, "has_phone": preview or bool(ask and Participant.objects.filter(contact_email__iexact=ask.address).exclude(contact_phone="").exists()),
         "email_wording": MARKETING_WORDING, "text_wording": TEXT_MARKETING_WORDING,
-        "answer": {"email": request.POST.get("email") == "yes" and request.POST.get("choice") != "none",
-                   "texts": request.POST.get("texts") == "yes" and request.POST.get("choice") != "none"} if saved else None,
+        "answer": {"email": choice in ("email", "both"), "texts": choice in ("text", "both")} if saved else None,
     })
 
 

@@ -21,7 +21,7 @@ class SignupCheckboxTests(TestCase):
     begin = intake_ui.IntakeUI11BTests.begin
     step = intake_ui.IntakeUI11BTests.step
 
-    def consent_step(self, session, url, marketing_box):
+    def consent_step(self, session, url, marketing_box, texts_box=False):
         answers = self.answers()
         values = {q["key"]: answers[q["key"]] for q in self.version.snapshot["questions"]
                   if q["step"] == 1 and q["type"] == "consent" and q["key"] in answers}
@@ -29,15 +29,18 @@ class SignupCheckboxTests(TestCase):
         values["revision"] = session_revision(session)
         if marketing_box:
             values["marketing_email"] = "yes"
+        if texts_box:
+            values["marketing_texts"] = "yes"
         return self.client.post(url + "?step=2", values)
 
-    def run_signup(self, marketing_box):
+    def run_signup(self, marketing_box, texts_box=False):
         session, url = self.begin()
         self.step(session, url, 1)
         page = self.client.get(url)
         self.assertContains(page, MARKETING_WORDING)
         self.assertContains(page, 'name="marketing_email"')
-        self.assertEqual(self.consent_step(session, url, marketing_box).status_code, 302)
+        self.assertContains(page, 'name="marketing_texts"')
+        self.assertEqual(self.consent_step(session, url, marketing_box, texts_box).status_code, 302)
         for number in (3, 4, 5):
             self.assertEqual(self.step(session, url, number).status_code, 302)
         session.refresh_from_db()
@@ -55,6 +58,21 @@ class SignupCheckboxTests(TestCase):
     def test_unticked_box_records_nothing(self):
         self.run_signup(False)
         self.assertFalse(MarketingConsent.objects.exists())
+        from . import stay_in_touch
+        self.assertEqual(stay_in_touch.candidates(), {})  # they already answered on the form
+
+    def test_texts_only(self):
+        session = self.run_signup(False, texts_box=True)
+        row = MarketingConsent.objects.get()
+        self.assertEqual(row.status, "off")
+        self.assertTrue(row.texts)
+        self.assertIn("Reply STOP", row.texts_wording)
+
+    def test_email_and_texts(self):
+        self.run_signup(True, texts_box=True)
+        row = MarketingConsent.objects.get()
+        self.assertEqual(row.status, "on")
+        self.assertTrue(row.texts)
 
 
 class StaffConsentTests(TestCase):

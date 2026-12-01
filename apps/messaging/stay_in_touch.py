@@ -25,9 +25,9 @@ PER_PASS = 25
 DEFAULT_SUBJECT = "Want to hear about trade jobs and events near you?"
 DEFAULT_BODY = (
     "Hi {first_name},\n\n"
-    "You signed up with Built to Work at one of our events. We'd like to keep you posted about job openings, "
+    "You signed up with Built to Work {event}. We'd like to keep you posted about job openings, "
     "training and events near you, but only if you want us to.\n\n"
-    "Choose how you'd like to hear from us (email, text, or not at all). It takes about 10 seconds:\n\n"
+    "Choose how you'd like to hear from us: email, text, both, or not at all. It takes about 10 seconds:\n\n"
     "{link}\n\n"
     "If you don't answer, we won't add you to our news list.\n\n"
     "Thanks,\nThe Built to Work team"
@@ -63,7 +63,12 @@ def candidates():
     asked = set(StayInTouchAsk.objects.annotate(a=Lower("address")).values_list("a", flat=True))
     bounced = set(EmailBounce.objects.filter(cleared_at__isnull=True).annotate(a=Lower("address")).values_list("a", flat=True))
     answered = set(MarketingConsent.objects.annotate(a=Lower("participant__contact_email")).values_list("a", flat=True))
+    from apps.participants.intake_models import IntakeSession
+    # People who saw the news boxes on the sign-up form already gave their answer (unticked means no).
+    chose_at_signup = IntakeSession.objects.filter(context__has_key="marketing_email",
+                                                   submission__participant__isnull=False).values("submission__participant_id")
     people = (Participant.objects.filter(kind=Participant.Kind.PERSON, archived_at__isnull=True)
+              .exclude(pk__in=chose_at_signup)
               .exclude(contact_email="").exclude(marketing_consent__isnull=False).order_by("-created_at", "-pk"))
     chosen = {}
     for person in people.only("pk", "contact_email", "first_name", "preferred_name", "created_at"):
@@ -110,10 +115,21 @@ def link(ask, base=""):
     return f"{base}{reverse('messaging:stay-in-touch', args=[token(ask)])}" if base else ""
 
 
-def compose(first_name, url, values=None):
+def event_phrase(person):
+    """'at Talladega in April 2026', or 'at one of our events' when we don't know which."""
+    from apps.participants.workspace_models import ParticipantAcquisition
+    acquisition = ParticipantAcquisition.objects.select_related("event").filter(participant=person).first() if person else None
+    event = acquisition.event if acquisition else None
+    if event is None:
+        return "at one of our events"
+    when = timezone.localtime(event.start_at).strftime("%B %Y") if event.start_at else ""
+    return f"at {event.name.strip()}" + (f" in {when}" if when else "")
+
+
+def compose(first_name, url, values=None, event="at one of our events"):
     values = values or config()
     name = (first_name or "").strip().title() or "there"
-    body = values["body"].replace("{first_name}", name).replace("{link}", url)
+    body = values["body"].replace("{first_name}", name).replace("{link}", url).replace("{event}", event)
     if "{link}" not in values["body"]:
         body = f"{body.rstrip()}\n\n{url}"
     return values["subject"], body.rstrip() + FOOTER
@@ -133,7 +149,7 @@ def _send(address, subject, body):
 def send_test(address, *, base=""):
     """Send the email to a staff member's own address. Its link opens a preview that saves nothing."""
     url = (base.rstrip("/") + reverse("messaging:stay-in-touch-preview")) if base else ""
-    subject, body = compose("there", url)
+    subject, body = compose("there", url, event="at Talladega in April 2026")
     return _send(address, "[Test] " + subject, body)
 
 
@@ -182,7 +198,7 @@ def run_pass():
             url = link(ask)
             if not url:
                 return sent  # no public address for the app yet; try again later
-            subject, body = compose(person.preferred_name or person.first_name, url, values)
+            subject, body = compose(person.preferred_name or person.first_name, url, values, event_phrase(person))
             try:
                 ok = _send(ask.address, subject, body)
             except Exception as exc:  # mail server errors vary; mark it and move on

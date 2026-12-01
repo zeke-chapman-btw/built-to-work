@@ -48,6 +48,7 @@ class StayInTouchTests(TestCase):
             self.assertEqual(sit.run_pass(), 1)
         subject, body = send.call_args.args[1], send.call_args.args[2]
         self.assertIn("Watkinsville", body)
+        self.assertIn("at one of our events", body)
         ask = StayInTouchAsk.objects.get()
         url = sit.link(ask)
         self.assertIn(url, body)
@@ -55,8 +56,8 @@ class StayInTouchTests(TestCase):
         path = url.replace("https://app.example.test", "")
         self.client.logout()
         page = self.client.get(path)
-        self.assertContains(page, "Text me")
-        self.client.post(path, {"email": "yes", "texts": "yes", "choice": "save"})
+        self.assertContains(page, "Both email and text")
+        self.client.post(path, {"choice": "both"})
         for person in (self.ann, self.ann_dup):
             row = MarketingConsent.objects.get(participant=person)
             self.assertEqual(row.status, "on")
@@ -67,7 +68,8 @@ class StayInTouchTests(TestCase):
         sit.start(self.admin, 10)
         ask = StayInTouchAsk.objects.get()
         path = sit.link(ask).replace("https://app.example.test", "")
-        self.client.post(path, {"email": "yes", "choice": "none"})
+        self.assertContains(self.client.post(path, {}), "Pick one of the options")
+        self.client.post(path, {"choice": "none"})
         row = MarketingConsent.objects.get(participant=self.ann)
         self.assertEqual(row.status, "off")
         self.assertFalse(row.texts)
@@ -84,7 +86,7 @@ class StayInTouchTests(TestCase):
 
     def test_bad_link_and_preview_save_nothing(self):
         self.assertEqual(self.client.get(reverse("messaging:stay-in-touch", args=["nope"])).status_code, 404)
-        self.client.post(reverse("messaging:stay-in-touch-preview"), {"email": "yes", "choice": "save"})
+        self.client.post(reverse("messaging:stay-in-touch-preview"), {"choice": "email"})
         self.assertEqual(MarketingConsent.objects.count(), 1)
 
     def test_admin_page_shows_preview(self):
@@ -98,3 +100,12 @@ class StayInTouchTests(TestCase):
         Participant.objects.create(first_name="SYNTHETIC", last_name="New", contact_email="new@example.test")
         self.client.post(reverse("messaging:stay-in-touch-admin"), {"action": "start", "confirm": "yes"})
         self.assertEqual(set(StayInTouchAsk.objects.values_list("address", flat=True)), {"ann@example.test", "new@example.test"})
+
+    def test_event_named_in_email(self):
+        from datetime import datetime, timezone as tz
+        from apps.events.models import Event
+        from apps.participants.workspace_models import ParticipantAcquisition
+        event = Event.objects.create(name="Talladega", start_at=datetime(2026, 4, 25, 15, tzinfo=tz.utc),
+                                     end_at=datetime(2026, 4, 25, 22, tzinfo=tz.utc))
+        ParticipantAcquisition.objects.create(participant=self.ann_dup, channel="event", event=event)
+        self.assertEqual(sit.event_phrase(self.ann_dup), "at Talladega in April 2026")
