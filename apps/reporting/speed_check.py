@@ -109,6 +109,42 @@ def _blocks(request):
     return HttpResponse("\n".join(lines), content_type="text/plain")
 
 
+def _rest(request):
+    """The remaining participant-report pieces, timed one at a time (stops after ~20 seconds)."""
+    from django.db.models import Count
+    from django.db.models.functions import Lower, Trim, TruncMonth
+    from apps.participants.discovery import discover, segment_criteria, current_interest_expression
+    from apps.participants.intake_discovery import filter_travel
+    from apps.reporting.metrics import _participant_population
+    population, criteria = _participant_population(request.user, {})
+    steps = [("travel " + v, (lambda v=v: filter_travel(population, v).count())) for v in ("yes", "maybe", "no", "unknown")]
+    steps += [
+        ("geography on group", lambda: len(list(population.order_by().annotate(key=Lower(Trim("state"))).values("key").annotate(n=Count("pk", distinct=True))[:10]))),
+        ("interests on group", lambda: len(list(population.order_by().annotate(key=Lower(Trim(current_interest_expression()))).values("key").annotate(n=Count("pk", distinct=True)).order_by("-n")[:12]))),
+        ("months on group", lambda: len(list(population.order_by().filter(acquisition__acquired_at__isnull=False).annotate(month=TruncMonth("acquisition__acquired_at")).values("month").annotate(n=Count("pk", distinct=True))[:24]))),
+    ]
+    for kind, lo, hi in (("simulator", "50", "74.999999"), ("quiz", "0", "9")):
+        def band(kind=kind, lo=lo, hi=hi):
+            candidate = dict(segment_criteria(criteria, "assessment"), assessment=kind, score_min=lo, score_max=hi)
+            form, people, _ = discover(request.user, candidate, strict=True)
+            return people.filter(pk__in=population.values("pk")).count() if form.is_valid() else "invalid"
+        steps.append((f"score band {kind}", band))
+    lines, spent = [], 0.0
+    for name, fn in steps:
+        if spent > 20:
+            lines.append(f"stopped before {name}")
+            break
+        start = time.monotonic()
+        try:
+            result = fn()
+        except Exception as exc:
+            result = f"error: {exc.__class__.__name__}: {str(exc)[:120]}"
+        took = time.monotonic() - start
+        spent += took
+        lines.append(f"{name}: {took:.2f}s ({result})")
+    return HttpResponse("\n".join(lines), content_type="text/plain")
+
+
 @login_required
 @require_GET
 def speed_check(request):
@@ -116,10 +152,12 @@ def speed_check(request):
         raise PermissionDenied
     from apps.participants.identity import identity_context
     part = request.GET.get("part", "")
-    if part in ("facets", "blocks", "grouped"):
+    if part in ("facets", "blocks", "grouped", "rest"):
         with identity_context():
             if part == "grouped":
                 return _facets(request, grouped=True)
+            if part == "rest":
+                return _rest(request)
             return (_facets if part == "facets" else _blocks)(request)
     parts = _parts(request.user)
     if part not in parts:
