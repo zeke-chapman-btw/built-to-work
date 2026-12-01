@@ -13,7 +13,7 @@ from .event_management import save_event, require_event_permission
 from .views import staff_permission_required
 
 SECTIONS={
- 'event':('Event details',('name','event_type','event_type_other','description','simulator_qualification_threshold')),
+ 'event':('Event details',('name','event_type','event_type_other','description','simulator_qualification_threshold','leave_out_of_reports','report_note','managed_in_base44')),
  'location':('Location',('location_name','address_line_1','address_line_2','city','state','postal_code','country','map_latitude','map_longitude')),
  'schedule':('Schedule',('timezone_name','setup_date','staff_arrival_time','start_at','end_at','daily_start_time','daily_end_time','return_date')),
  'contact':('Event contact',('contact_name','contact_email','contact_phone')),
@@ -27,6 +27,9 @@ SECTIONS={
 LABELS={
  'name':('Event name',''),'event_type':('Event type',''),'event_type_other':('Describe the event type',''),
  'simulator_qualification_threshold':('Simulator passing score (%)','Scores at or above this count as qualified. Usually 50.'),
+ 'leave_out_of_reports':('Leave out of lead and cost reports','For parent-company or internal days. Staff pay still goes through payroll as normal.'),
+ 'report_note':('Why it\'s left out','For example: Parent company event.'),
+ 'managed_in_base44':('Managed outside of this app','No reminders or to-dos are sent for this event. Untick once it\'s run from this app.'),
  'location_name':('Venue',''),'address_line_1':('Street address',''),'address_line_2':('Address line 2',''),'postal_code':('ZIP code','Used to work out staff mileage when there is no map pin.'),
  'map_latitude':('Map pin latitude','Optional, for an exact pin. In Google Maps, right-click the spot and copy the first number.'),'map_longitude':('Map pin longitude','The second number, usually negative in the US.'),
  'timezone_name':('Time zone',''),
