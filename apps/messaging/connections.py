@@ -115,16 +115,25 @@ def _tiles(c):
             ("signature", "Company signature", "Added to automatic emails", _on(c["company_signature"], "Set", "Not set"), "pen", "slate"),
             ("statements", "Pay statement emails", "Uses automatic email · tells staff a statement is ready", _on(c["statement_notices"]["on"]), "receipt", "slate"),
             ("templates", "Message wording", "Saved texts and emails staff pick from", ("Edit", ""), "pen", "slate"),
+            ("stay-in-touch", "Stay-in-touch email", "One-time email asking past participants about news", _stay_status(), "megaphone", "amber"),
         ]),
     ]
     out = []
     for label, note, items in groups:
         out.append({"label": label, "note": note, "items": [
             {"key": key, "name": name, "purpose": purpose, "status": status, "icon": icon, "tone": tone,
-             "url": {"stripe": reverse("billing:settings"), "templates": reverse("messaging:templates")}.get(key, f"#{key}"),
-             "page": key in ("stripe", "templates")}
+             "url": {"stripe": reverse("billing:settings"), "templates": reverse("messaging:templates"),
+                     "stay-in-touch": reverse("messaging:stay-in-touch-admin")}.get(key, f"#{key}"),
+             "page": key in ("stripe", "templates", "stay-in-touch")}
             for key, name, purpose, status, icon, tone in items]})
     return out
+
+
+def _stay_status():
+    from .models import ConnectionSetting
+    row = ConnectionSetting.objects.filter(key="stay_in_touch").first()
+    state = (row.values or {}).get("state", "draft") if row else "draft"
+    return {"draft": ("Not sent", ""), "sending": ("Sending", "g"), "paused": ("Paused", "y"), "done": ("Sent", "g")}.get(state, ("Not sent", ""))
 
 
 def _bounce_count():
