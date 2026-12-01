@@ -270,7 +270,7 @@ def _stay_page(request, ask, *, preview=False):
         saved = True
     person = ask.participant if ask else None
     return render(request, "messaging/stay_in_touch_page.html", {
-        "name": ((person.preferred_name or person.first_name) if person else "there").strip().title(),
+        "name": ((person.preferred_name or person.first_name).strip().title() if person else "") or "there",
         "ask": ask, "saved": saved, "preview": preview, "has_phone": preview or bool(ask and Participant.objects.filter(contact_email__iexact=ask.address).exclude(contact_phone="").exists()),
         "email_wording": MARKETING_WORDING, "text_wording": TEXT_MARKETING_WORDING,
         "answer": {"email": request.POST.get("email") == "yes" and request.POST.get("choice") != "none",
