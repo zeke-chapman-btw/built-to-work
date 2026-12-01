@@ -189,7 +189,7 @@ def import_intake(*, event, preparation, payload):
             "source_actor_uuid": payload.get("source_actor_uuid")})
     if not resolution.review_required:
         from .portal_accounts import queue_invitation
-        queue_invitation(resolution.participant)
+        queue_invitation(resolution.participant, send_now=False)  # link comes in the after-event email
     return submission, resolution.review_required
 
 

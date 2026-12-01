@@ -117,6 +117,7 @@ def _tiles(c):
             ("statements", "Pay statement emails", "Uses automatic email · tells staff a statement is ready", _on(c["statement_notices"]["on"]), "receipt", "slate"),
             ("templates", "Message wording", "Saved texts and emails staff pick from", ("Edit", ""), "pen", "slate"),
             ("signup-thanks", "Thank-you email", "Sent after someone finishes the online sign-up", _thanks_status(), "mail", "teal"),
+            ("event-thanks", "After-event email", "Morning after an event, to everyone who checked in", _thanks_status("event_thanks"), "mail", "teal"),
             ("stay-in-touch", "Stay-in-touch email", "One-time email asking past participants about news", _stay_status(), "megaphone", "amber"),
         ]),
     ]
@@ -126,8 +127,9 @@ def _tiles(c):
             {"key": key, "name": name, "purpose": purpose, "status": status, "icon": icon, "tone": tone,
              "url": {"stripe": reverse("billing:settings"), "templates": reverse("messaging:templates"),
                      "stay-in-touch": reverse("messaging:stay-in-touch-admin"),
-                     "signup-thanks": reverse("messaging:signup-thanks-admin")}.get(key, f"#{key}"),
-             "page": key in ("stripe", "templates", "stay-in-touch", "signup-thanks")}
+                     "signup-thanks": reverse("messaging:signup-thanks-admin"),
+                     "event-thanks": reverse("messaging:event-thanks-admin")}.get(key, f"#{key}"),
+             "page": key in ("stripe", "templates", "stay-in-touch", "signup-thanks", "event-thanks")}
             for key, name, purpose, status, icon, tone in items]})
     return out
 
@@ -137,9 +139,9 @@ def _text_news_summary():
     return summary()
 
 
-def _thanks_status():
+def _thanks_status(key="signup_thanks"):
     from .models import ConnectionSetting
-    row = ConnectionSetting.objects.filter(key="signup_thanks").first()
+    row = ConnectionSetting.objects.filter(key=key).first()
     return ("On", "g") if row and (row.values or {}).get("enabled") else ("Off", "")
 
 

@@ -98,6 +98,11 @@ def _work():
         except Exception:
             log.exception("TEXT_NEWS_SYNC_FAILED")
         try:
+            from .event_thanks import run_pass as event_thanks_pass
+            event_thanks_pass()
+        except Exception:
+            log.exception("EVENT_THANKS_PASS_FAILED")
+        try:
             from .signup_thanks import run_pass as signup_thanks_pass
             signup_thanks_pass()
         except Exception:

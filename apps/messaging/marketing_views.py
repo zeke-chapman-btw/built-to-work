@@ -259,26 +259,27 @@ def stay_in_touch_admin(request):
 
 def _stay_page(request, ask, *, preview=False):
     from . import stay_in_touch as sit
-    from .models import TEXT_MARKETING_WORDING
-    saved = False
+    saved, account_url = False, ""
     if request.method == "POST" and not preview:
         choice = request.POST.get("choice")
         if choice not in ("email", "text", "both", "none"):
             return _stay_render(request, ask, preview, missing=True)
         sit.record_answer(ask, wants_email=choice in ("email", "both"), wants_texts=choice in ("text", "both"))
         saved = True
+        account_url = sit.account_after_answer(ask)
     elif request.method == "POST":
         if request.POST.get("choice") not in ("email", "text", "both", "none"):
             return _stay_render(request, ask, preview, missing=True)
         saved = True
-    return _stay_render(request, ask, preview, saved=saved)
+        account_url = "#preview"
+    return _stay_render(request, ask, preview, saved=saved, account_url=account_url)
 
 
-def _stay_render(request, ask, preview, saved=False, missing=False):
+def _stay_render(request, ask, preview, saved=False, missing=False, account_url=""):
     from .models import TEXT_MARKETING_WORDING
     choice = request.POST.get("choice", "")
     person = ask.participant if ask else None
-    return render(request, "messaging/stay_in_touch_page.html", {"missing": missing,
+    return render(request, "messaging/stay_in_touch_page.html", {"missing": missing, "account_url": account_url,
         "name": ((person.preferred_name or person.first_name).strip().title() if person else "") or "there",
         "ask": ask, "saved": saved, "preview": preview, "has_phone": preview or bool(ask and Participant.objects.filter(contact_email__iexact=ask.address).exclude(contact_phone="").exists()),
         "email_wording": MARKETING_WORDING, "text_wording": TEXT_MARKETING_WORDING,
@@ -310,7 +311,8 @@ class SignupThanksForm(forms.Form):
     enabled = forms.BooleanField(label="Send it after every online sign-up", required=False)
     subject = forms.CharField(label="Subject", max_length=150)
     body = forms.CharField(label="Email", widget=forms.Textarea(attrs={"rows": 12}),
-                           help_text="{first_name} becomes their first name. For a link, put the words in [ ] and the web address in ( ) "
+                           help_text="{first_name} becomes their first name. {account} becomes the “Set up your account” sentence and link "
+                                     "(left out if they can't have an account yet). For a link, put the words in [ ] and the web address in ( ) "
                                      "right after, like [Facebook](https://www.facebook.com/BuiltToWorkUSA/). The company signature is added underneath.")
 
 
@@ -340,10 +342,64 @@ def signup_thanks_admin(request):
             messages.success(request, "Saved. " + ("It now goes out after each online sign-up." if form.cleaned_data["enabled"]
                                                    else "It's off, so nothing is sent."))
             return redirect(here)
-    subject, body = st.compose("Jordan", values)
+    subject, body = st.compose("Jordan", values, "https://app.builttoworkusa.com/participants/portal/welcome/…")
     return render(request, "messaging/signup_thanks_admin.html", {
+        "heading": "Thank-you email after online sign-up",
+        "about": "Goes to everyone who finishes the sign-up form online (on the website or from a shared link), right after "
+                 "they finish. It has their link to set up their account. People who sign up at an event get their ticket, "
+                 "then the after-event thank-you email instead. It's about their own sign-up, so it goes out whether or not "
+                 "they ticked the news boxes.",
+        "example_note": "Example for someone named Jordan.",
         "form": form, "values": values, "stats": st.stats(), "preview_subject": subject, "preview_body": body,
         "preview_html": signatures.body_html(body),
         "signature_html": signatures.company(), "sending_on": store.automatic_sending_enabled(),
         "back": "form" if request.GET.get("from") == "form" else "",
+    })
+
+
+class EventThanksForm(forms.Form):
+    enabled = forms.BooleanField(label="Send it the morning after each event", required=False)
+    subject = forms.CharField(label="Subject", max_length=150, help_text="{event} becomes the event's name.")
+    body = forms.CharField(label="Email", widget=forms.Textarea(attrs={"rows": 12}),
+                           help_text="{first_name} becomes their first name and {event} the event's name. {account} becomes the "
+                                     "“Set up your account” sentence and link (left out if they can't have an account yet). "
+                                     "For a link, put the words in [ ] and the web address in ( ) right after.")
+
+
+@login_required(login_url="/admin/login/")
+@require_http_methods(["GET", "POST"])
+def event_thanks_admin(request):
+    from apps.participants.intake_lifecycle import require_admin
+    from . import event_thanks as et, signatures, store
+    require_admin(request.user)
+    here = reverse("messaging:event-thanks-admin")
+    values = et.config()
+    form = EventThanksForm(initial={k: values[k] for k in ("enabled", "subject", "body")})
+    if request.method == "POST":
+        if request.POST.get("action") == "test":
+            address = (request.user.email or "").strip()
+            try:
+                if not address:
+                    raise RuntimeError("your staff account has no email address")
+                et.send_test(address)
+                messages.success(request, f"Test sent to {address}.")
+            except Exception as exc:
+                messages.error(request, f"The test couldn't be sent: {exc}")
+            return redirect(here)
+        form = EventThanksForm(request.POST)
+        if form.is_valid():
+            et.save_config(request.user, **form.cleaned_data)
+            messages.success(request, "Saved. " + ("It goes out at 10 AM the morning after each event." if form.cleaned_data["enabled"]
+                                                   else "It's off, so nothing is sent."))
+            return redirect(here)
+    subject, body = et.compose("Jordan", "Talladega", values, "https://app.builttoworkusa.com/participants/portal/welcome/…")
+    return render(request, "messaging/signup_thanks_admin.html", {
+        "heading": "Thank-you email after an event",
+        "about": "Goes out at 10 AM (event's time zone) the morning after an event ends, to everyone who checked in and has an "
+                 "email. It thanks them, names the event and has their link to set up their account. Practice events are left out, "
+                 "and it's never sent more than 3 days late, so turning it on won't email people from past events.",
+        "example_note": "Example for someone named Jordan at Talladega.",
+        "form": form, "values": values, "stats": et.stats(), "preview_subject": subject, "preview_body": body,
+        "preview_html": signatures.body_html(body), "signature_html": signatures.company(),
+        "sending_on": store.automatic_sending_enabled(), "back": "",
     })

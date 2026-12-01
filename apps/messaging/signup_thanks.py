@@ -19,6 +19,7 @@ DEFAULT_SUBJECT = "Thanks for signing up with Built to Work!"
 DEFAULT_BODY = (
     "Hi {first_name},\n\n"
     "Thanks for signing up with Built to Work! We've got your information.\n\n"
+    "{account}\n\n"
     "Here's what happens next: our team looks at your interests and experience, and we'll reach out "
     "when we have job openings, training or events that fit you.\n\n"
     "In the meantime, follow us on [Facebook](https://www.facebook.com/BuiltToWorkUSA/) to see where we'll be next.\n\n"
@@ -33,6 +34,9 @@ NEW_DEFAULT_LINE = "In the meantime, follow us on [Facebook](https://www.faceboo
 def config():
     row = ConnectionSetting.objects.filter(key=KEY).first()
     values = dict(row.values or {}) if row else {}
+    got = "We've got your information.\n\n"
+    if values.get("body") and "{account}" not in values["body"] and got in values["body"]:
+        values["body"] = values["body"].replace(got, got + "{account}\n\n", 1)
     if OLD_DEFAULT_LINE in values.get("body", ""):  # saved before the Facebook link was added
         values["body"] = values["body"].replace(OLD_DEFAULT_LINE, NEW_DEFAULT_LINE)
     values.setdefault("subject", DEFAULT_SUBJECT)
@@ -48,10 +52,25 @@ def save_config(actor, **changes):
     return values
 
 
-def compose(first_name, values=None):
+ACCOUNT_LINE = ("Your Built to Work account is ready: [Set up your account]({url}) to see your events, "
+                "job matches and profile. The link works for 30 days.")
+
+
+def fill_account(body, url):
+    """Put the account sentence where {account} is (or leave it out when there's no link)."""
+    import re
+    if "{account}" not in body:
+        return body
+    if url:
+        return body.replace("{account}", ACCOUNT_LINE.replace("{url}", url))
+    return re.sub(r"[ \t]*\{account\}[ \t]*\n?\n?", "", body)
+
+
+def compose(first_name, values=None, account_url=""):
     values = values or config()
     name = (first_name or "").strip().title() or "there"
-    return values["subject"], values["body"].replace("{first_name}", name).rstrip()
+    body = fill_account(values["body"].replace("{first_name}", name), account_url)
+    return values["subject"], body.rstrip()
 
 
 def _send(address, subject, body):
@@ -65,7 +84,10 @@ def _send(address, subject, body):
 
 
 def send_test(address):
-    subject, body = compose("there")
+    from django.urls import reverse
+    from apps.participants.portal_accounts import portal_base_url
+    base = portal_base_url()
+    subject, body = compose("there", account_url=base + reverse("participants:portal-home") if base else "")
     return _send(address, "[Test] " + subject, body)
 
 
@@ -100,12 +122,20 @@ def run_pass(limit=25):
                 row.save(update_fields=["status", "detail"])
                 continue
             person = row.participant
-            subject, body = compose(person.preferred_name or person.first_name, values)
+            from apps.participants.portal_accounts import account_link, link_sent
+            try:
+                url = account_link(person)
+            except Exception:
+                log.warning("SIGNUP_THANKS_ACCOUNT_LINK_FAILED")
+                url = ""
+            subject, body = compose(person.preferred_name or person.first_name, values, url)
             try:
                 ok = _send(row.address, subject, body)
             except Exception as exc:
                 log.warning("SIGNUP_THANKS_FAILED %s", type(exc).__name__)
                 ok, row.detail = False, type(exc).__name__
+            if ok and url:
+                link_sent(person, "thank-you email")
             row.status = SignupThanks.Status.SENT if ok else SignupThanks.Status.FAILED
             row.sent_at = timezone.now() if ok else None
             row.save(update_fields=["status", "sent_at", "detail"])

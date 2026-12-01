@@ -11,6 +11,7 @@ urlpatterns = [
     path("staff/<int:participant_id>/identifier/", identifier_views.edit, name="identifier-edit"),
     path('portal/', portal_views.home, name='portal-home'),
     path('portal/activate/<str:token>/', portal_views.activate_account, name='portal-activate'),
+    path('portal/welcome/<str:token>/', portal_views.welcome_link, name='portal-welcome'),
     path('portal/invitation/', portal_views.recover_invitation, name='portal-recover'),
     path('portal/events/', portal_views.events, name='portal-events'),
     path('portal/jobs/', portal_views.jobs, name='portal-jobs'),

@@ -104,6 +104,7 @@ class ConnectionSetting(models.Model):
         STAY_IN_TOUCH = "stay_in_touch", "Stay-in-touch email"
         SIGNUP_THANKS = "signup_thanks", "Thank-you email after online sign-up"
         TEXT_NEWS = "text_news", "Text news group (EZ Texting)"
+        EVENT_THANKS = "event_thanks", "Thank-you email after an event"
 
     key = models.CharField(max_length=20, choices=Key.choices, unique=True)
     values = models.JSONField(default=dict, blank=True)
@@ -379,3 +380,30 @@ class SignupThanks(models.Model):
 
     def __str__(self):
         return f"Sign-up thank-you · {self.address}"
+
+
+
+class EventThanks(models.Model):
+    """The thank-you email the morning after an event, to each person who checked in (one per person per event)."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Waiting to send"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Couldn't send"
+        SKIPPED = "skipped", "Not sent"
+
+    event = models.ForeignKey("events.Event", on_delete=models.CASCADE, related_name="+")
+    participant = models.ForeignKey("participants.Participant", on_delete=models.CASCADE, related_name="+")
+    address = models.EmailField()
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.QUEUED, db_index=True)
+    detail = models.CharField(max_length=240, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ("-created_at", "-pk")
+        constraints = [models.UniqueConstraint(fields=("event", "participant"), name="one_event_thanks_per_person")]
+
+    def __str__(self):
+        return f"Event thank-you · {self.address}"

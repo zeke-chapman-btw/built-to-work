@@ -10,6 +10,7 @@ urlpatterns = [
     path("connections/mailchimp/sync/", marketing_views.mailchimp_sync_now, name="mailchimp-sync"),
     path("connections/mailchimp/disconnect/", marketing_views.mailchimp_disconnect, name="mailchimp-disconnect"),
     path("mailchimp/webhook/<str:secret>/", marketing_views.mailchimp_webhook, name="mailchimp-webhook"),
+    path("connections/after-event-email/", marketing_views.event_thanks_admin, name="event-thanks-admin"),
     path("connections/thank-you-email/", marketing_views.signup_thanks_admin, name="signup-thanks-admin"),
     path("connections/stay-in-touch/", marketing_views.stay_in_touch_admin, name="stay-in-touch-admin"),
     path("stay-in-touch/preview/", marketing_views.stay_in_touch_preview, name="stay-in-touch-preview"),

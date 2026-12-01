@@ -240,3 +240,17 @@ def record_answer(ask, *, wants_email, wants_texts):
             row.save(update_fields=["texts", "texts_changed_at", "texts_wording", "needs_sync", "texts_needs_sync"])
     ask.answered_at, ask.wants_email, ask.wants_texts = now, wants_email, wants_texts
     ask.save(update_fields=["answered_at", "wants_email", "wants_texts"])
+
+
+def account_after_answer(ask):
+    """Whatever they chose, offer their account: a link on the thanks page, and the usual set-up email."""
+    from apps.participants.portal_accounts import account_link, send_invitation_now
+    person = ask.participant
+    try:
+        url = account_link(person)
+        if url and "/welcome/" in url:
+            send_invitation_now(person)  # the set-up email (with day 3 and day 7 reminders)
+        return url
+    except Exception:
+        log.warning("STAY_IN_TOUCH_ACCOUNT_FAILED")
+        return ""

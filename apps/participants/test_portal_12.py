@@ -22,7 +22,7 @@ from .intake_lifecycle import create_form, publish, revision, assign
 from .intake_submission import start_session, complete_session
 from . import test_intake_contract_11b as contract_fixture
 from .portal_accounts import (queue_invitation, invite_token, activate, read_invitation,
-    eligible, deliver_invitation, process_deliveries, active_account)
+    eligible, deliver_invitation, process_deliveries, active_account, send_invitation_now, link_sent)
 from .portal_services import (profile_revision, save_profile, public_events, register_for_event,
     contract_hash, record_interest, visible_documents, archive_document)
 from .portal_forms import PortalDocumentForm
@@ -44,6 +44,9 @@ class Portal12Tests(TestCase):
         self.source = self.submit()
         self.person = self.source.participant
         self.invite = PortalInvitation.objects.get(participant=self.person)
+        # Sign-up creates the invitation without emailing; the thank-you email (or staff) sends the link.
+        self.assertEqual(self.invite.deliveries.count(), 0)
+        send_invitation_now(self.person)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.storage = ParticipantDocument._meta.get_field('file').storage
@@ -101,10 +104,16 @@ class Portal12Tests(TestCase):
         other = Participant.objects.create(first_name='SYNTHETIC', last_name='No intake', date_of_birth=date(2000, 1, 1))
         self.assertIsNone(queue_invitation(other))
 
-    def test_permission_withdrawal_and_shared_contact_hold_invites(self):
+    def test_saying_no_to_news_still_allows_an_account(self):
         self.submit(updates_preference='no')
-        self.assertFalse(eligible(self.person, invitation=True))
-        self.assertIsNone(read_invitation(invite_token(self.invite)))
+        self.assertTrue(eligible(self.person, invitation=True))
+
+    def test_link_in_thank_you_email_records_initial_and_reminders(self):
+        other = self.submit(email='synthetic-thanks@example.test', phone='5550109933', first_name='SYNTHETIC', last_name='Thanks')
+        invite = PortalInvitation.objects.get(participant=other.participant)
+        self.assertEqual(invite.deliveries.count(), 0)
+        link_sent(other.participant, 'thank-you email')
+        self.assertEqual(dict(invite.deliveries.values_list('slot', 'status')), {'initial': 'sent', 'day3': 'pending', 'day7': 'pending'})
 
     def test_shared_email_cannot_claim_another_record(self):
         Participant.objects.create(first_name='SYNTHETIC', last_name='Shared', contact_email=self.person.contact_email)

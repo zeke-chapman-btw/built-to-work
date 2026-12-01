@@ -387,3 +387,15 @@ def help_page(request, slug=''):
     from apps.training.views import portal_sections
     return render(request, 'participants/portal/help.html', {'guides': guides, 'section': 'help', 'title': 'Help',
                                                              'handbook_sections': portal_sections('participant')})
+
+
+def welcome_link(request, token):
+    """The set-up link from a thank-you email (good for 30 days): opens a fresh set-up page."""
+    from django.shortcuts import redirect
+    from .portal_accounts import invite_token, read_welcome
+    invitation, state = read_welcome(token)
+    if state == 'active':
+        return redirect('participants:portal-home')
+    if invitation is None:
+        return redirect('participants:portal-recover')
+    return redirect('participants:portal-activate', token=invite_token(invitation))

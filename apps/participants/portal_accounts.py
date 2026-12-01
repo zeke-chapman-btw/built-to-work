@@ -59,12 +59,8 @@ def eligible(person, *, invitation=False):
     if not ConsentAcceptance.objects.filter(submission=submission).exists():
         return False
     if invitation:
-        # An affirmative choice to hear from BTW: the marketing email consent (current forms)
-        # or the older "updates" answer (earlier forms). Never ticket-delivery consent.
+        # Their account is part of signing up, not marketing: everyone with a matching email can set one up.
         answers = canonical_answers(submission.form_version.snapshot, submission.answers)
-        from apps.messaging.marketing import status_of
-        if answers.get('updates_preference') != 'yes' and status_of(person) != 'on':
-            return False
         email = normalize_email(person.contact_email)
         if not email or email != normalize_email(answers.get('email', '')):
             return False
@@ -101,7 +97,9 @@ def throttle(scope, value, *, limit=6, minutes=15):
 
 
 @transaction.atomic
-def queue_invitation(person, *, actor=None, resend=False):
+def queue_invitation(person, *, actor=None, resend=False, send_now=True):
+    """Create the invitation. With send_now=False no email goes yet: a thank-you email carries the link
+    (see account_link and link_sent), or staff send it later."""
     person = Participant.objects.select_for_update().get(pk=person.pk)
     if not eligible(person, invitation=True):
         return None
@@ -121,7 +119,9 @@ def queue_invitation(person, *, actor=None, resend=False):
         invitation.submission = intake_for(person)
     now = timezone.now()
     delivery_to_send = None
-    if created:
+    if created and not send_now:
+        _audit('invitation_queued', invitation, actor)
+    elif created:
         for slot, days in [('initial', 0), ('day3', 3), ('day7', 7)]:
             delivery, _ = PortalDelivery.objects.get_or_create(invitation=invitation, slot=slot,
                 defaults={'due_at': now + timedelta(days=days)})
@@ -191,6 +191,66 @@ def activate(token, password):
     invitation.deliveries.filter(status__in=['pending', 'held']).update(status='cancelled', detail='Account activated')
     _audit('account_activated', account, user)
     return account
+
+
+WELCOME_SALT = 'btw-portal-welcome-link'
+
+
+def account_link(person, *, base=''):
+    """A link for a thank-you email: good for 30 days, it opens a fresh set-up page (or the sign-in page
+    if they already have an account). Empty when they can't have an account yet."""
+    base = (base or portal_base_url()).rstrip('/')
+    if not base:
+        return ''
+    if ParticipantAccount.objects.filter(participant=person, status='active').exists():
+        return base + reverse('participants:portal-home')
+    invitation = PortalInvitation.objects.filter(participant=person, activated_at__isnull=True).first()
+    if invitation is None:
+        invitation = queue_invitation(person, send_now=False)
+    if invitation is None or not eligible(person, invitation=True):
+        return ''
+    token = signing.dumps({'id': str(invitation.pk), 'nonce': str(invitation.nonce)}, salt=WELCOME_SALT)
+    return base + reverse('participants:portal-welcome', kwargs={'token': token})
+
+
+def read_welcome(token):
+    try:
+        payload = signing.loads(token, salt=WELCOME_SALT, max_age=30 * 24 * 3600)
+        invitation = PortalInvitation.objects.select_related('participant').get(pk=payload['id'])
+    except (signing.BadSignature, ValueError, KeyError, TypeError, PortalInvitation.DoesNotExist):
+        return None, None
+    if invitation.activated_at:
+        return invitation, 'active'
+    if str(invitation.nonce) != payload['nonce'] or not eligible(invitation.participant, invitation=True) \
+            or invitation.email != normalize_email(invitation.participant.contact_email):
+        return None, None
+    return invitation, 'ready'
+
+
+def link_sent(person, where):
+    """A thank-you email carried their set-up link: record it and line up the day 3 and day 7 reminders."""
+    invitation = PortalInvitation.objects.filter(participant=person, activated_at__isnull=True).first()
+    if invitation is None:
+        return
+    now = timezone.now()
+    PortalDelivery.objects.get_or_create(invitation=invitation, slot='initial', defaults={
+        'due_at': now, 'status': 'sent', 'completed_at': now, 'detail': ('Link was in the ' + where)[:160]})
+    for slot, days in [('day3', 3), ('day7', 7)]:
+        PortalDelivery.objects.get_or_create(invitation=invitation, slot=slot, defaults={'due_at': now + timedelta(days=days)})
+
+
+def send_invitation_now(person):
+    """Send the usual set-up email for a held invitation now, with day 3 and day 7 reminders."""
+    invitation = PortalInvitation.objects.filter(participant=person, activated_at__isnull=True).first()
+    if invitation is None:
+        return None
+    now = timezone.now()
+    first, created = PortalDelivery.objects.get_or_create(invitation=invitation, slot='initial', defaults={'due_at': now})
+    for slot, days in [('day3', 3), ('day7', 7)]:
+        PortalDelivery.objects.get_or_create(invitation=invitation, slot=slot, defaults={'due_at': now + timedelta(days=days)})
+    if created:
+        transaction.on_commit(lambda: deliver_invitation(first.pk), robust=True)
+    return invitation
 
 
 def portal_base_url():

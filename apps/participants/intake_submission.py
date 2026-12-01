@@ -246,7 +246,8 @@ def complete_session(*, session_id, actor=None, invite_participant=True):
     session.save(update_fields=["submission", "state", "updated_at"])
     if invite_participant and session.channel != 'trailer' and not resolution.review_required:
         from .portal_accounts import queue_invitation
-        queue_invitation(participant)
+        # The set-up link goes in the thank-you email (online) or the after-event email (events).
+        queue_invitation(participant, send_now=False)
     record_audit(actor=actor if getattr(actor, "is_authenticated", False) else None,
         action="intake.completed", instance=submission, source="smart_intake",
         new_data={"review_required": resolution.review_required, "channel": session.channel})

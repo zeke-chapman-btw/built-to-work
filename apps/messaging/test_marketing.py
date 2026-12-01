@@ -253,12 +253,8 @@ class PortalInviteAfterChoiceTests(TestCase):
     consent_step = SignupCheckboxTests.consent_step
     run_signup = SignupCheckboxTests.run_signup
 
-    def test_ticked_news_box_gets_portal_invitation(self):
+    def test_everyone_gets_an_invitation_held_for_the_thank_you_email(self):
         from apps.participants.models import PortalInvitation
-        session = self.run_signup(True)
-        self.assertTrue(PortalInvitation.objects.filter(participant_id=session.submission.participant_id).exists())
-
-    def test_unticked_gets_none(self):
-        from apps.participants.models import PortalInvitation
-        self.run_signup(False)
-        self.assertFalse(PortalInvitation.objects.exists())
+        session = self.run_signup(False)
+        invite = PortalInvitation.objects.get(participant_id=session.submission.participant_id)
+        self.assertEqual(invite.deliveries.count(), 0)
