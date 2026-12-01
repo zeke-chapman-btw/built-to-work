@@ -65,8 +65,13 @@ def registration_start(request, event_id=None):
         from apps.events.models import Event
         event = get_object_or_404(Event, pk=event_id)
     from .intake_views import public_start_url
+    from . import ad_tracking
+    ad_tracking.capture(request)
     smart = public_start_url(event)
     if smart:
+        tags = ad_tracking.passthrough(request)
+        if tags:
+            smart += ("&" if "?" in smart else "?") + tags
         if event is not None:
             from .intake_submission import _public_event
             try:

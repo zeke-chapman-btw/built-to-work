@@ -9,7 +9,7 @@
     {% if screens.welcome_challenge %}<p class="intake-welcome-challenge">{{ screens.welcome_challenge }}</p>{% endif %}
     <p class="intake-welcome-invitation">Get started by filling out this form.</p>
     {% if error %}<p class="errors" role="alert">{{ error }}</p>{% endif %}
-    {% if preview %}<p><a class="button" href="{{ preview_base }}?screen=1&amp;persona={{ request.GET.persona|default:"alex" }}" target="_parent">{{ screens.welcome_button }} <span aria-hidden="true">→</span></a></p>{% else %}<form method="post">{% csrf_token %}{% if event and assignment.channel == "online" %}<input type="hidden" name="event" value="{{ event.pk }}">{% endif %}<button class="button" type="submit">{{ screens.welcome_button }} <span aria-hidden="true">→</span></button></form>{% endif %}
+    {% if preview %}<p><a class="button" href="{{ preview_base }}?screen=1&amp;persona={{ request.GET.persona|default:"alex" }}" target="_parent">{{ screens.welcome_button }} <span aria-hidden="true">→</span></a></p>{% else %}<form method="post">{% csrf_token %}{% if ad_token %}<input type="hidden" name="btw_ad" value="{{ ad_token }}">{% endif %}{% if event and assignment.channel == "online" %}<input type="hidden" name="event" value="{{ event.pk }}">{% endif %}<button class="button" type="submit">{{ screens.welcome_button }} <span aria-hidden="true">→</span></button></form>{% endif %}
     <p class="intake-welcome-details">{{ screens.welcome_details }}</p>
     {% if event %}<p class="intake-event-context">Registering for {{ event.name }}</p>{% endif %}
     <p class="intake-registration-note">An active registration is needed to participate in one of our events.</p>

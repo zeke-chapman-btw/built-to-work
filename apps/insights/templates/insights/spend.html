@@ -1,0 +1,28 @@
+{% extends 'shared/workspace_landing.html' %}{% load static humanize %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'reporting/reporting.css' %}?v=rp-4"><link rel="stylesheet" href="{% static 'internal/css/record_ui.css' %}?v=rui-1112">{% endblock %}
+{% block workspace_class %}r17-workspace{% endblock %}
+{% block workspace_selection_kind %}sections{% endblock %}
+{% block workspace_selection %}<nav class="r17-tabs btw-workspace-nav" aria-label="Reports and Analytics sections">{% for tab in report_tabs %}<a href="{{ tab.url }}"{% if tab.active %} aria-current="page" class="active"{% endif %}>{{ tab.label }}</a>{% endfor %}</nav>{% endblock %}
+{% block workspace_actions %}<a class="button secondary" href="{% url 'insights:insights' %}">← Insights</a>{% endblock %}
+{% block workspace_content %}{% include 'insights/_style.html' %}<div class="ins" style="max-width:1000px">
+<h2 style="margin:0">Online ad spend</h2>
+<p style="margin:0;color:#52525b">What you spend on Facebook and Google ads. Insights uses it to work out cost per online sign-up, per qualified lead and per hire. Spend for a date range is shared out evenly across its days.</p>
+<div class="ins-cards">{% for label, amount in totals %}<div class="ins-card"><span>{{ label }} (all time)</span><b>${{ amount|floatformat:0|intcomma }}</b></div>{% endfor %}</div>
+<div class="ins-two">
+<section class="ins-box"><h2>Upload from Facebook or Google</h2><p class="ins-help"><strong>Facebook:</strong> Ads Manager → Reports → Export (.csv or .xlsx) with Campaign name, Reporting starts/ends and Amount spent.<br><strong>Google Ads:</strong> Campaigns → Download (.csv) with Campaign, Day (or Month) and Cost. Weekly or monthly totals per campaign are fine.</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="upload">
+<label style="display:block;margin-bottom:8px">{{ upload.channel.label }}<br>{{ upload.channel }}</label>
+<label style="display:block;margin-bottom:8px">{{ upload.file.label }}<br><input type="file" name="file" accept=".csv,.xlsx,.xlsm,.txt" required></label>
+{% for e in upload.file.errors %}<p class="ux-field-error" style="color:#b91c1c">{{ e }}</p>{% endfor %}
+<button class="button button-primary" type="submit">Upload</button></form></section>
+<section class="ins-box"><h2>Add spend by hand</h2><form method="post">{% csrf_token %}<input type="hidden" name="action" value="add">
+{% for f in form %}<label style="display:block;margin-bottom:8px">{{ f.label }}<br>{{ f }}{% for e in f.errors %}<br><small style="color:#b91c1c">{{ e }}</small>{% endfor %}</label>{% endfor %}
+<button class="button button-primary" type="submit">Add</button></form></section>
+</div>
+<section class="ins-box"><h2>Entered spend</h2>
+<nav class="ins-chips" style="margin-bottom:10px"><a href="?"{% if not channel %} aria-current="true"{% endif %}>All</a><a href="?channel=facebook"{% if channel == 'facebook' %} aria-current="true"{% endif %}>Facebook</a><a href="?channel=google"{% if channel == 'google' %} aria-current="true"{% endif %}>Google</a><a href="?channel=other"{% if channel == 'other' %} aria-current="true"{% endif %}>Other</a></nav>
+{% if rows %}<div class="ins-scroll"><table class="ins-table"><thead><tr><th>Dates</th><th>Account</th><th>Campaign</th><th class="n">Amount</th><th>Added</th><th></th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.starts_on|date:"M j, Y" }}{% if r.ends_on != r.starts_on %} – {{ r.ends_on|date:"M j, Y" }}{% endif %}</td><td>{{ r.get_channel_display }}</td><td>{{ r.campaign|default:"—" }}{% if r.note %}<br><small style="color:#71717a">{{ r.note }}</small>{% endif %}</td><td class="n">${{ r.amount|floatformat:2|intcomma }}</td><td><small>{% if r.created_by %}{{ r.created_by.get_full_name|default:r.created_by.username }}, {% endif %}{{ r.created_at|date:"M j" }}</small></td><td><form method="post" action="{% url 'insights:spend-delete' r.pk %}">{% csrf_token %}<button class="button secondary" type="submit" aria-label="Remove this row">Remove</button></form></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="cp3-empty">No spend entered yet.</p>{% endif %}
+{% if batches %}<details style="margin-top:12px"><summary>Undo an upload</summary><ul>{% for b in batches %}<li style="margin:6px 0"><form method="post" action="{% url 'insights:spend-undo' b.upload_batch %}" style="display:inline">{% csrf_token %}{{ b.note }} <button class="button secondary" type="submit">Remove all rows from this upload</button></form></li>{% endfor %}</ul></details>{% endif %}
+</section></div>{% endblock %}

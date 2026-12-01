@@ -1,0 +1,68 @@
+{% extends 'shared/workspace_landing.html' %}{% load static humanize %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'reporting/reporting.css' %}?v=rp-4">{% endblock %}
+{% block workspace_class %}r17-workspace{% endblock %}
+{% block workspace_selection_kind %}sections{% endblock %}
+{% block workspace_selection %}<nav class="r17-tabs btw-workspace-nav" aria-label="Reports and Analytics sections">{% for tab in report_tabs %}<a href="{{ tab.url }}"{% if tab.active %} aria-current="page" class="active"{% endif %}>{{ tab.label }}</a>{% endfor %}</nav>{% endblock %}
+{% block workspace_actions %}<a class="button secondary" href="{% url 'insights:spend' %}">Ad spend</a><a class="button secondary" href="{% url 'insights:rules' %}">What counts as qualified</a>{% endblock %}
+{% block workspace_content %}{% include 'insights/_style.html' %}<div class="ins">
+<nav class="ins-sub" aria-label="Insights">{% for v in views %}<a href="{{ v.url }}"{% if v.active %} aria-current="page"{% endif %}>{{ v.label }}</a>{% endfor %}</nav>
+<div class="ins-bar"><nav class="ins-chips" aria-label="Date range">{% for c in chips %}<a href="{{ c.url }}"{% if c.active %} aria-current="true"{% endif %}>{{ c.label }}</a>{% endfor %}</nav>
+<form class="ins-range" method="get"><input type="hidden" name="view" value="{{ view }}"><label>From <input type="date" name="start" value="{{ start|date:'Y-m-d' }}"></label><label>to <input type="date" name="end" value="{{ end|date:'Y-m-d' }}"></label><button class="button secondary" type="submit">Show</button></form></div>
+
+{% if view == 'sources' %}{% with d=data %}
+<p class="ins-help" style="margin:0;color:#52525b">People who first came in between {{ start|date:"M j, Y" }} and {{ end|date:"M j, Y" }}. <strong>Qualified</strong> means: {{ rules.summary }}. <a href="{% url 'insights:rules' %}">Change</a></p>
+<div class="ins-cards">
+<div class="ins-card"><span>New participants</span><b>{{ d.everyone.people|intcomma }}</b></div>
+<div class="ins-card"><span>Qualified</span><b>{{ d.everyone.qualified|intcomma }}</b><small>{{ d.everyone.qualified_rate|default_if_none:"—" }}% of new people</small></div>
+<div class="ins-card"><span>Simulator score above {{ rules.simulator_threshold|floatformat:"-2" }}</span><b>{{ d.everyone.high_score|intcomma }}</b></div>
+<div class="ins-card"><span>Shared with employers</span><b>{{ d.everyone.shared|intcomma }}</b></div>
+<div class="ins-card"><span>Hired (BTW confirmed)</span><b>{{ d.everyone.hired|intcomma }}</b></div>
+</div>
+<section class="ins-box"><h2>Events vs online</h2><p class="ins-help">Cost for events comes from each event's report (staff pay, mileage, per diem and expenses). Online cost is the <a href="{% url 'insights:spend' %}">ad spend</a> entered for these dates.</p>
+<div class="ins-scroll"><table class="ins-table"><thead><tr><th>Source</th><th class="n">People</th><th class="n">Qualified</th><th class="n">% qualified</th><th class="n">Shared</th><th class="n">Hired</th><th class="n">Cost</th><th class="n">Per person</th><th class="n">Per qualified</th><th class="n">Per hire</th></tr></thead><tbody>
+{% for r in d.totals %}<tr><td><strong>{{ r.label }}</strong>{% if r.small %}<span class="ins-small" title="Fewer than 10 people. Read with care.">small group</span>{% endif %}</td><td class="n">{{ r.people|intcomma }}</td><td class="n">{{ r.qualified|intcomma }}</td><td class="n">{{ r.qualified_rate|default_if_none:"—" }}{% if r.qualified_rate is not None %}%{% endif %}</td><td class="n">{{ r.shared }}</td><td class="n">{{ r.hired }}</td><td class="n">{% if r.cost is not None %}${{ r.cost|floatformat:0|intcomma }}{% if not r.cost_complete %}*{% endif %}{% else %}—{% endif %}</td><td class="n">{% if r.per_person %}${{ r.per_person|floatformat:2|intcomma }}{% else %}—{% endif %}</td><td class="n">{% if r.per_qualified %}${{ r.per_qualified|floatformat:2|intcomma }}{% else %}—{% endif %}</td><td class="n">{% if r.per_hire %}${{ r.per_hire|floatformat:0|intcomma }}{% else %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% for r in d.totals %}{% if r.key == 'event' and not r.cost_complete and r.people %}<p class="ins-help" style="margin-top:8px">* Some events in this range don't have complete costs yet (for example, events run outside this app or not closed out), so event cost is what's been recorded so far.</p>{% endif %}{% endfor %}
+{% if not d.spend_rows %}<p class="ins-warn" style="margin-top:10px">No ad spend entered for these dates, so online cost shows as $0. <a href="{% url 'insights:spend' %}">Add or upload ad spend</a>.</p>{% endif %}
+</section>
+{% if d.channels %}<section class="ins-box"><h2>Online, by ad account</h2><p class="ins-help">Online sign-ups are matched to Facebook or Google when the link they used carried the ad tags. "Source not tagged" covers sign-ups without tags, including imported ones.</p>
+<div class="ins-scroll"><table class="ins-table"><thead><tr><th>Channel</th><th class="n">People</th><th class="n">Qualified</th><th class="n">Shared</th><th class="n">Hired</th><th class="n">Spend</th><th class="n">Per person</th><th class="n">Per qualified</th><th class="n">Per hire</th></tr></thead><tbody>
+{% for r in d.channels %}<tr><td>{{ r.label }}{% if r.small and r.people %}<span class="ins-small">small group</span>{% endif %}</td><td class="n">{{ r.people }}</td><td class="n">{{ r.qualified }}</td><td class="n">{{ r.shared }}</td><td class="n">{{ r.hired }}</td><td class="n">{% if r.cost is not None %}${{ r.cost|floatformat:0|intcomma }}{% else %}—{% endif %}</td><td class="n">{% if r.per_person %}${{ r.per_person|floatformat:2 }}{% else %}—{% endif %}</td><td class="n">{% if r.per_qualified %}${{ r.per_qualified|floatformat:2 }}{% else %}—{% endif %}</td><td class="n">{% if r.per_hire %}${{ r.per_hire|floatformat:0|intcomma }}{% else %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></section>{% endif %}
+<section class="ins-box"><h2>Each event</h2><p class="ins-help">People whose first contact with us was at that event.</p>
+{% if d.events %}<div class="ins-scroll"><table class="ins-table"><thead><tr><th>Event</th><th class="n">People</th><th class="n">Qualified</th><th class="n">% qualified</th><th class="n">Score above {{ rules.simulator_threshold|floatformat:"-2" }}</th><th class="n">Shared</th><th class="n">Hired</th><th class="n">Cost</th><th class="n">Per person</th><th class="n">Per qualified</th></tr></thead><tbody>
+{% for r in d.events %}<tr><td><a href="{% url 'reporting:event' r.event.pk %}">{{ r.event.name }}</a><br><small style="color:#71717a">{{ r.event.start_at|date:"M j, Y" }}</small></td><td class="n">{{ r.people }}</td><td class="n">{{ r.qualified }}</td><td class="n">{{ r.qualified_rate|default_if_none:"—" }}{% if r.qualified_rate is not None %}%{% endif %}</td><td class="n">{{ r.high_score }}</td><td class="n">{{ r.shared }}</td><td class="n">{{ r.hired }}</td><td class="n">{% if r.cost is not None %}${{ r.cost|floatformat:0|intcomma }}{% if not r.cost_complete %}*{% endif %}{% else %}—{% endif %}</td><td class="n">{% if r.per_person %}${{ r.per_person|floatformat:2 }}{% else %}—{% endif %}</td><td class="n">{% if r.per_qualified %}${{ r.per_qualified|floatformat:2 }}{% else %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="cp3-empty">No event sign-ups in this range.</p>{% endif %}</section>
+{% endwith %}{% endif %}
+
+{% if view == 'hiring' %}{% with d=data %}
+{% if d.small %}<p class="ins-warn">Only {{ d.hires }} confirmed hire{{ d.hires|pluralize }} in this range, so these averages will move a lot as more come in.</p>{% endif %}
+<div class="ins-cards">
+<div class="ins-card"><span>Confirmed hires</span><b>{{ d.hires }}</b><small>across {{ d.positions_filled }} position{{ d.positions_filled|pluralize }}</small></div>
+<div class="ins-card"><span>Average days to fill</span><b>{{ d.days_to_fill|default_if_none:"—" }}</b><small>approval to first confirmed hire{% if d.days_to_fill_median is not None %} · middle value {{ d.days_to_fill_median }}{% endif %}</small></div>
+<div class="ins-card"><span>Candidates shared per hire</span><b>{{ d.shared_per_hire|default_if_none:"—" }}</b><small>people shared on a position ÷ people hired</small></div>
+<div class="ins-card"><span>Touchpoints per hire</span><b>{{ d.touches_per_hire|default_if_none:"—" }}</b><small>logged between adding them and the hire</small></div>
+<div class="ins-card"><span>Days from adding to hire</span><b>{{ d.days_to_hire|default_if_none:"—" }}</b></div>
+<div class="ins-card"><span>Customer reply time</span><b>{% if d.reply_days is not None %}{{ d.reply_days }} days{% else %}—{% endif %}</b><small>after we share someone · {{ d.waiting }} of {{ d.shared }} still waiting</small></div>
+</div>
+<section class="ins-box"><h2>Where candidates drop off</h2><p class="ins-help">Candidates added to a position in this range, and how far they've got.</p>
+<div class="ins-bars">{% for f in d.funnel %}<div><span>{{ f.label }}</span><i style="width:{% if f.rate %}{{ f.rate }}{% else %}0{% endif %}%"></i><em>{{ f.count }}</em></div>{% endfor %}</div></section>
+{% endwith %}{% endif %}
+
+{% if view == 'market' %}{% with d=data %}
+<div class="ins-bar"><p class="ins-help" style="margin:0;color:#52525b">Positions approved between {{ start|date:"M j, Y" }} and {{ end|date:"M j, Y" }}. No company names are shown, so this can be shared.</p><a class="button secondary" href="{% url 'insights:market-share' %}?{{ range_query }}" target="_blank" rel="noopener">Shareable version ↗</a></div>
+{% if d.small %}<p class="ins-warn">Based on {{ d.positions }} position{{ d.positions|pluralize }}. Treat these as early signs until there are more.</p>{% endif %}
+{% include 'insights/_market.html' %}
+{% endwith %}{% endif %}
+
+{% if view == 'people' %}{% with d=data %}
+<p class="ins-help" style="margin:0;color:#52525b">People who first came in between {{ start|date:"M j, Y" }} and {{ end|date:"M j, Y" }}, grouped by what they told us. Qualified means: {{ rules.summary }}.</p>
+{% if d.dob_rate is not None and d.dob_rate < 60 or d.situation_rate is not None and d.situation_rate < 60 %}<p class="ins-warn">Some of this is thin: birth date is recorded for {{ d.dob_rate }}% of these people and current situation for {{ d.situation_rate }}%. Older imports often didn't ask. New sign-ups ask both.</p>{% endif %}
+<div class="ins-two">
+
+<section class="ins-box"><h2>By age</h2>{% include 'insights/_group_table.html' with rows=d.ages %}</section>
+<section class="ins-box"><h2>By current situation</h2>{% include 'insights/_group_table.html' with rows=d.situations %}</section>
+<section class="ins-box"><h2>By source</h2>{% include 'insights/_group_table.html' with rows=d.sources %}</section>
+</div>
+{% endwith %}{% endif %}
+</div>{% endblock %}

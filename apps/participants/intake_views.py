@@ -17,6 +17,7 @@ from django.views.decorators.http import require_http_methods
 
 from apps.events.models import Event, OfflineEventPreparation, ParticipantMatchReview
 from .models import IntakeFormAssignment, IntakeSession, Participant
+from . import ad_tracking
 from .intake_submission import start_session, complete_session
 from .intake_screens import public_screens
 from .intake_wizard import (browser_key, session_for, session_revision, IntakeStepForm,
@@ -80,19 +81,22 @@ def start(request, assignment_id):
             except (Event.DoesNotExist, ValueError, ValidationError):
                 raise Http404
     error = ""
+    if request.method == "GET" and assignment.channel in {"online", "event"}:
+        ad_tracking.capture(request)
     screens = public_screens(assignment.active_version)
     if screens["welcome_skip"]:
         return _start_on_step_one(request, assignment, event, preparation)
     if request.method == "POST":
         try:
             session = start_session(assignment=assignment, browser_key=browser_key(request),
-                                    actor=request.user, event=event, preparation=preparation)
+                                    actor=request.user, event=event, preparation=preparation,
+                                    ad=ad_tracking.from_post(request) if assignment.channel == "online" else None)
         except ValidationError as exc:
             error = "; ".join(exc.messages)
         else:
             return redirect("participants:intake-session", session_id=session.pk)
     return render(request, "participants/intake_start.html", {
-        "assignment": assignment, "event": event, "error": error,
+        "assignment": assignment, "event": event, "error": error, "ad_token": ad_tracking.token(request),
         "screens": public_screens(assignment.active_version)})
 
 
@@ -105,7 +109,8 @@ def _start_on_step_one(request, assignment, event, preparation):
     if request.method == "POST" and form.is_valid():
         try:
             session = start_session(assignment=assignment, browser_key=browser_key(request),
-                                    actor=request.user, event=event, preparation=preparation)
+                                    actor=request.user, event=event, preparation=preparation,
+                                    ad=ad_tracking.from_post(request) if assignment.channel == "online" else None)
             save_personal_information(session=session, values=form.payload(), expected_revision=session_revision(session))
         except ValidationError as exc:
             _errors(form, exc)
@@ -113,6 +118,7 @@ def _start_on_step_one(request, assignment, event, preparation):
             return redirect("participants:intake-session", session_id=session.pk)
     return render(request, "participants/intake_step.html", {
         "session": None, "event": event, "form": form, "step": 1, "step_name": UI_STEP_NAMES[1], "progress": 20,
+        "ad_token": ad_tracking.token(request),
         "questions": form.display_questions(), "experience_rows": form.display_rows(),
         "experience_question": form.experience_question, "event_fields": [form[name] for name in form.event_fields],
         "contract": version.snapshot, "prior_answers": {}, "revision": "", "previous_step": 0,

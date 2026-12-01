@@ -25,6 +25,7 @@ urlpatterns = [
     _app("apps.customers.urls", ""),
     _app("apps.accounts.urls", "accounts/"),
     _app("apps.event_reports.urls", "reports/"),
+    _app("apps.insights.urls", ""),
     _app("apps.reporting.urls", "internal/reports/"),
     _app("apps.internal_ui.urls", "internal/"),
     path("admin/login/", admin_login, name="admin-login-redirect"),

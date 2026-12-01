@@ -52,6 +52,8 @@ INSTALLED_APPS = [
     "apps.messaging.apps.MessagingConfig",
     "apps.reminders.apps.RemindersConfig",
     "apps.training.apps.TrainingConfig",
+    "apps.insights.apps.InsightsConfig",
+    "django.contrib.humanize",
     "apps.billing.apps.BillingConfig",
     "apps.onboarding.apps.OnboardingConfig",
     "apps.security.apps.SecurityConfig",

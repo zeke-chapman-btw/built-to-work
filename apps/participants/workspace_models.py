@@ -23,6 +23,11 @@ class ParticipantAcquisition(TimestampedModel):
     provenance = models.CharField(max_length=240, blank=True)
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="participant_acquisitions_recorded")
     correction_reason = models.CharField(max_length=1000, blank=True)
+    # Online sign-ups: which ad account and campaign brought them in (from the link's ad tags).
+    ad_channel = models.CharField(max_length=20, blank=True, db_index=True,
+                                  choices=[("facebook", "Facebook"), ("google", "Google"), ("other", "Other")])
+    ad_campaign = models.CharField(max_length=200, blank=True)
+    tracking = models.JSONField(default=dict, blank=True)
 
     class Meta:
         permissions = [("manage_participant_acquisition", "Can correct original participant acquisition with attribution")]

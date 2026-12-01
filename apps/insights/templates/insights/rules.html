@@ -1,0 +1,23 @@
+{% extends 'shared/workspace_landing.html' %}{% load static humanize %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'internal/css/record_ui.css' %}?v=rui-1112">{% endblock %}
+{% block workspace_class %}ux-settings-page{% endblock %}
+{% block workspace_content %}{% include 'insights/_style.html' %}<div class="ins" style="max-width:860px">
+<h2 style="margin:0">What counts as a qualified participant</h2>
+<p style="margin:0;color:#52525b">Insights reports use this to count qualified leads and cost per qualified lead. Change it any time. All reports, including past date ranges, recalculate with the new definition so comparisons stay fair. (Finished event reports keep the definition they were finished with.)</p>
+<div class="ins-cards"><div class="ins-card"><span>Qualified right now</span><b>{{ now.count|intcomma }}</b><small>of {{ now.total|intcomma }} participants</small></div><div class="ins-card"><span>Simulator score above {{ rules.simulator_threshold|floatformat:"-2" }}</span><b>{{ now.high|intcomma }}</b></div></div>
+<p style="margin:0"><strong>Currently:</strong> {{ rules.summary }}.</p>
+{% if preview %}<p class="ins-warn"><strong>With these changes:</strong> {{ preview.count|intcomma }} of {{ preview.total|intcomma }} participants would count as qualified ({{ preview.rules.summary }}). Press Save to use it.</p>{% endif %}
+<form method="post" class="ins-box">{% csrf_token %}
+<fieldset style="border:0;padding:0;margin:0 0 14px"><legend style="font-weight:600;margin-bottom:6px">They need all of these</legend>
+<label style="display:block;margin:6px 0">{{ form.require_interest }} Interested in work</label>
+<div style="margin:0 0 8px 26px"><span style="font-size:13px;color:#52525b">Which answers count:</span> {% for c in form.interest_values %}<label style="margin-right:12px">{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}{% for e in form.interest_values.errors %}<br><small style="color:#b91c1c">{{ e }}</small>{% endfor %}</div>
+<label style="display:block;margin:6px 0">{{ form.require_intake }} Sign-up form complete</label>
+<label style="display:block;margin:6px 0">{{ form.require_trade }} At least one trade interest</label></fieldset>
+<fieldset style="border:0;padding:0;margin:0 0 14px"><legend style="font-weight:600;margin-bottom:6px">Simulator score</legend>
+<label>Score above {{ form.simulator_threshold }}</label>{% for e in form.simulator_threshold.errors %}<small style="color:#b91c1c"> {{ e }}</small>{% endfor %}
+<div style="margin-top:8px">{% for r in form.simulator_use %}<label style="display:block;margin:4px 0">{{ r.tag }} {{ r.choice_label }}</label>{% endfor %}</div>
+<p class="ins-help" style="margin-top:6px">Most online sign-ups won't have a score, since scores come from the trailer.</p></fieldset>
+<div style="display:flex;gap:8px"><button class="button secondary" type="submit" name="action" value="preview">See how many would qualify</button><button class="button button-primary" type="submit" name="action" value="save">Save</button></div>
+</form>
+<p class="ins-help" style="color:#6b7280;font-size:13px">{% if rules.updated_by_id %}Last changed by {{ rules.updated_by.get_full_name|default:rules.updated_by.username }} on {{ rules.updated_at|date:"M j, Y" }}.{% endif %}</p>
+</div>{% endblock %}

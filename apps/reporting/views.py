@@ -47,6 +47,7 @@ def tabs_for(actor,selected):
     from apps.accounts.roles import manager
     if manager(actor):
         tabs.insert(1,{"key":"business","label":"Business","url":reverse("billing:business"),"active":selected=="business"})
+        tabs.insert(2,{"key":"insights","label":"Insights","url":reverse("insights:insights"),"active":selected=="insights"})
     return tabs
 
 

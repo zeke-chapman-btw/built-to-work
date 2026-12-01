@@ -280,3 +280,23 @@ HANDBOOK += [
 
 **Questions?** Reply to any text or email from Built to Work and someone on our team will help."""),
 ]
+
+HANDBOOK += [
+    dict(slug="insights", position=235, audiences=MANAGING, title="Insights: what's working",
+         summary="Lead sources and cost, hiring speed, the job market, and who we reach.",
+         guides=[],
+         body="""Reports & Analytics → **Insights** has four views. Pick a date range at the top.
+
+- **Lead sources & cost:** events vs online (and Facebook vs Google), with how many people became qualified, were shared with employers and were hired, plus cost per person, per qualified lead and per hire. Each event is listed too.
+- **Hiring speed:** average days to fill a position, candidates shared per hire, touchpoints per hire, how fast customers reply, and where candidates drop off.
+- **Job market:** average pay by trade, job types, shifts, and the skills and certifications employers ask for. **Shareable version** opens a clean page with no company names to print or send to schools and partners.
+- **Who we reach:** qualified rates by age, current situation and source, with a note when data is thin.
+
+### Keeping it accurate
+1. **What counts as qualified:** Settings → Insights. Tick the conditions, press "See how many would qualify", then Save. All Insights numbers use it.
+2. **Ad spend:** Insights → Ad spend. Upload the export from Facebook Ads Manager or Google Ads, or add spend by hand. Uploads can be undone.
+3. **Ad tags:** online sign-ups are matched to Facebook or Google when the ad link carries the tags (utm_source and so on). Without them they show as "Online, source not tagged".
+4. **Event costs** come from each event's report, so close out events to keep them complete.
+
+Groups under 10 people are marked "small group". Read those with care."""),
+]

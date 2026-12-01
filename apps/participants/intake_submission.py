@@ -46,7 +46,7 @@ def _public_event(event):
 
 
 @transaction.atomic
-def start_session(*, assignment, browser_key, actor=None, event=None, preparation=None):
+def start_session(*, assignment, browser_key, actor=None, event=None, preparation=None, ad=None):
     assignment = IntakeFormAssignment.objects.select_related("form", "active_version").get(
         pk=assignment.pk, is_active=True)
     if not assignment.form.is_active:
@@ -94,7 +94,7 @@ def start_session(*, assignment, browser_key, actor=None, event=None, preparatio
         browser_key=browser_key, context={"consent_text_hash": text_hash,
             "timezone": event.timezone_name if event else str(timezone.get_current_timezone()),
             "preparation_id": str(preparation.pk) if preparation else None,
-            "event_questions": questions, "extras": {}})
+            "event_questions": questions, "extras": {}, "ad": ad or {}})
 
 
 def _event_extras(session):
@@ -228,7 +228,8 @@ def complete_session(*, session_id, actor=None, invite_participant=True):
                 "online" if session.channel == "online" else "unknown",
                 acquired_at=occurred_at if session.event_id or session.channel == "online" else None,
                 event=session.event if session.event_id else None, source_submission=submission,
-                provenance="First completed trusted intake " + str(session.pk), actor=actor)
+                provenance="First completed trusted intake " + str(session.pk), actor=actor,
+                ad=(session.context or {}).get("ad") or None)
     if registration is not None:
         if session.channel == "trailer":
             # The transport package and reservation are integrated by the shared

@@ -90,7 +90,7 @@ def create_person(*, actor, data):
 
 
 @transaction.atomic
-def initial_acquisition(*, participant, channel, acquired_at=None, event=None, online_source="", source_submission=None, provenance="", actor=None):
+def initial_acquisition(*, participant, channel, acquired_at=None, event=None, online_source="", source_submission=None, provenance="", actor=None, ad=None):
     # The caller supplies actual first-creation evidence, never a guessed earliest
     # historical registration. Existing origins are stable across subsequent activity.
     Participant.objects.select_for_update().get(pk=participant.pk)
@@ -100,6 +100,10 @@ def initial_acquisition(*, participant, channel, acquired_at=None, event=None, o
     item = ParticipantAcquisition(participant=participant, channel=channel, acquired_at=acquired_at,
         event=event, online_source=online_source, source_submission=source_submission,
         provenance=provenance, recorded_by=actor if getattr(actor, "is_authenticated", False) else None)
+    if ad and channel == "online":
+        from .ad_tracking import channel as ad_kind, describe
+        item.ad_channel, item.ad_campaign, item.tracking = ad_kind(ad), (ad.get("utm_campaign") or "")[:200], ad
+        item.online_source = item.online_source or describe(ad)
     item.full_clean()
     item.save()
     audit(actor if getattr(actor, "is_authenticated", False) else None, "acquisition.recorded", item,
