@@ -43,11 +43,12 @@ def page(request,template,**context):
 
 def tabs_for(actor,selected):
     allowed=allowed_tabs(actor)
-    tabs=[{"key":key,"label":label,"url":reverse("internal:reports")+"?tab="+key,"active":key==selected} for key,label in TAB_LABELS if key in allowed]
+    from .presentation import TAB_PERMISSION
+    tabs=[{"key":key,"label":label,"url":reverse("internal:reports")+"?tab="+key,"active":key==selected} for key,label in TAB_LABELS if TAB_PERMISSION.get(key,key) in allowed]
     from apps.accounts.roles import manager
     if manager(actor):
-        tabs.insert(1,{"key":"business","label":"Business","url":reverse("billing:business"),"active":selected=="business"})
-        tabs.insert(2,{"key":"insights","label":"Insights","url":reverse("insights:insights"),"active":selected=="insights"})
+        tabs.insert(1,{"key":"insights","label":"Insights","url":reverse("insights:insights"),"active":selected=="insights"})
+        tabs.append({"key":"business","label":"Business","url":reverse("billing:business"),"active":selected=="business"})
     return tabs
 
 
@@ -86,8 +87,13 @@ def quick_ranges(request,tab):
 @never_cache
 def workspace(request):
     actor=staff(request.user);tab=request.GET.get("tab","highlights")
+    from .presentation import OLD_TABS,TAB_PERMISSION
+    if tab in OLD_TABS:
+        query=request.GET.copy();query.pop("tab",None)
+        if OLD_TABS[tab] is None:return redirect(reverse("insights:insights")+"?view=people")
+        query["tab"]=OLD_TABS[tab];return redirect(reverse("internal:reports")+"?"+query.urlencode())
     if tab not in dict(TAB_LABELS):raise Http404
-    require_tab(actor,tab)
+    require_tab(actor,TAB_PERMISSION.get(tab,tab))
     form=ReportFilter(request.GET,actor=actor,tab=tab)
     context={"cards":[],"charts":[],"notes":[],"table":None,"columns":[],"report_rows":[],"page":None}
     if form.is_valid():
@@ -102,16 +108,17 @@ def workspace(request):
     destinations=report_destinations(actor)
     if tab == 'highlights':
         cards, charts = context['cards'], context['charts']
-        primary = [card for card in cards if card['label'] in HIGHLIGHT_SUMMARY_LABELS]
-        additional = [card for card in cards if card['label'] not in HIGHLIGHT_SUMMARY_LABELS]
+        main = context.get('primary_labels') or HIGHLIGHT_SUMMARY_LABELS
+        primary = [card for card in cards if card['label'] in main]
+        additional = [card for card in cards if card['label'] not in main]
         if not primary:
             primary, additional = cards[:4], cards[4:]
-        overview_titles = ['Event lead trends', 'Recruiting pipeline', 'What people want', 'Confirmed hiring trend']
+        overview_titles = ['New participants by month', 'Events vs online', 'Recruiting pipeline']
         featured = [graph for title in overview_titles for graph in charts if graph['title'] == title][:4]
         if not featured:
             featured = charts[:2]
         for graph in featured:
-            if graph['title'] in ('Event lead trends', 'Confirmed hiring trend') and graph.get('rows'):
+            if graph['title'] in ('New participants by month',) and graph.get('rows'):
                 graph['columns'] = True
         context.update(highlight_cards=primary, additional_cards=additional,
             highlight_charts=featured, additional_charts=[graph for graph in charts if graph not in featured])

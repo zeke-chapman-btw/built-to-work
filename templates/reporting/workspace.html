@@ -18,8 +18,8 @@
 {% if additional_charts %}<details class="ux-surface r17-disclosure" data-report-disclosure data-report-print-expand><summary>More trends &amp; comparisons <span class="r17-filter-count">{{ additional_charts|length }}</span></summary>{% include 'reporting/charts.html' with charts=additional_charts %}</details>{% endif %}
 {% else %}{% include 'reporting/cards.html' %}{% include 'reporting/charts.html' %}{% endif %}
 {% if table.columns %}<section class="ux-surface r17-report"><header class="r17-section-head"><h2>{{ title }} reports</h2></header>{% if source_detail %}<p class="r17-help">{{ source_detail }}</p>{% endif %}{% include 'reporting/table.html' with report_table=table %}{% include 'reporting/pages.html' %}</section>{% endif %}
-{% if not cards and not charts and not table.columns and not filters.errors %}<p class="r17-note">No reports available for your account under the current reporting scope.</p>{% endif %}
+{% if not cards and not charts and not table.columns and not filters.errors %}<p class="r17-note">Nothing to show for these filters.</p>{% endif %}
 {% for note in notes %}<p class="r17-note">{{ note }}</p>{% endfor %}
 
-{% if legacy_reports %}<details class="r17-legacy"><summary>Existing reporting tools</summary><ul>{% for item in legacy_reports %}<li><a href="{{ item.url }}">{{ item.label }}</a> — {{ item.description }}</li>{% endfor %}</ul></details>{% endif %}
+{% if legacy_reports %}<details class="r17-legacy"><summary>More reports</summary><ul>{% for item in legacy_reports %}<li><a href="{{ item.url }}">{{ item.label }}</a> — {{ item.description }}</li>{% endfor %}</ul></details>{% endif %}
 {% endblock %}

@@ -34,13 +34,13 @@ class ReportFilter(forms.Form):
             self.fields["opportunity"].queryset=authorized
             self.fields["opportunity"].label_from_instance=lambda row:row.need.organization.name+" · "+(row.need.effective_revision.title if row.need.effective_revision else "Position awaiting approved details")
             self.fields["campaign"].queryset=Campaign.objects.filter(pk__in=authorized.values("need__campaign_id")).order_by("name")
-        if "events" in tabs: self.fields["event"].queryset = Event.objects.all().order_by("-start_at", "name")
+        if "events" in tabs: self.fields["event"].queryset = Event.objects.filter(admin_preview_fixture__isnull=True).order_by("-start_at", "name")
         if "customers" in tabs:
             from apps.customers.access import organizations
-            self.fields["customer"].queryset = organizations(actor).order_by("name")
+            self.fields["customer"].queryset = organizations(actor).exclude(industry="Synthetic preview only").order_by("name")
         elif "opportunities" in tabs:
             from apps.recruiting.selection import opportunities_for
-            self.fields["customer"].queryset = CustomerOrganization.objects.filter(workforce_needs__recruiting_opportunity__in=opportunities_for(actor)).distinct().order_by("name")
+            self.fields["customer"].queryset = CustomerOrganization.objects.filter(workforce_needs__recruiting_opportunity__in=opportunities_for(actor)).exclude(industry="Synthetic preview only").distinct().order_by("name")
         if tab in ("events", "participants"): self.fields.pop("customer")
         if tab not in ("events", "participants", "highlights"): self.fields.pop("event")
         if tab != "participants":

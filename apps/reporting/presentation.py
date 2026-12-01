@@ -18,7 +18,11 @@ from . import metrics,definitions
 from .metrics import chart
 from .payroll import submission_status
 ZERO=Decimal("0.00")
-TAB_LABELS=[("highlights","Highlights"),("events","Events"),("payroll","Payroll"),("participants","Participants"),("customers","Customers"),("opportunities","Opportunities"),("hires","Hires")]
+TAB_LABELS=[("highlights","Highlights"),("events","Events"),("payroll","Payroll"),("recruiting","Recruiting"),("customers","Customers")]
+# Older tab addresses still work: Participants moved to Insights → Who we reach; Opportunities and Hires are now Recruiting.
+OLD_TABS={"participants":None,"opportunities":"recruiting","hires":"recruiting"}
+# Which source permission each tab needs.
+TAB_PERMISSION={"recruiting":"opportunities"}
 
 
 def card(label,value,detail,url=None,kind="number"):
@@ -91,6 +95,20 @@ def what_people_want(population):
 def workspace_data(actor,tab,filters,request,*,export=False):
     tabs=allowed_tabs(actor);data={"cards":[],"charts":[],"notes":[],"columns":[],"report_rows":[],"page":None,"title":dict(TAB_LABELS)[tab],"source_detail":""}
     def add(label,value,detail,url=None,kind="number"):data["cards"].append(card(label,value,detail,url,kind))
+    if tab in ("highlights","events"):
+        from . import summary
+        if tab=="highlights":
+            cards,more,charts=summary.highlights(actor,filters,card,chart,tabs)
+            data["cards"]=cards+more;data["charts"]=charts;data["primary_labels"]=[c["label"] for c in cards]
+            if "opportunities" in tabs:
+                opps,candidates,counts,stages,months=metrics.recruiting_metrics(actor,filters)
+                data["charts"].append(chart("Recruiting pipeline",[{"label":r["stage__label"],"count":r["count"]} for r in stages],"Where candidates are right now."))
+        elif "participants" in tabs:
+            cards,charts,columns,rows,notes=summary.events(actor,filters,request,export,card,chart,page_rows)
+            data.update(cards=cards,charts=charts,columns=columns,report_rows=rows,notes=notes)
+        data["table"]=table(data["columns"],data["report_rows"])
+        return data
+    if tab=="recruiting":tab="opportunities"  # positions and hires together
     if tab in ("highlights","events") and "events" in tabs and not filters.get("customer") and not filters.get("campaign") and not filters.get("opportunity"):
         events=metrics.event_cohort(actor,filters);event_rows,counts,charts=event_summary(actor,events,filters)
         add("Events conducted",events.filter(Q(status="completed")|Q(status="archived",execution__actual_ended_at__isnull=False)).count(),"Explicit completed lifecycle, including archived events with retained actual-end evidence. Dates alone do not prove completion.",reverse("internal:reports")+"?tab=events")
@@ -156,23 +174,23 @@ def workspace_data(actor,tab,filters,request,*,export=False):
             data["charts"].append(what_people_want(population))
     if tab in ("highlights","opportunities") and "opportunities" in tabs and not filters.get("event"):
         opps,candidates,counts,stages,months=metrics.recruiting_metrics(actor,filters)
-        add("Active opportunities",counts["active_opportunities"],"Authorized active positions with approved revisions.",reverse("internal:reports")+"?tab=opportunities")
-        add("Requested workers",counts["requested_positions"],"Recorded approved worker quantities; missing quantity remains unavailable.")
-        add("Active candidate engagements",counts["candidates"],"Current candidate engagements within your owner/collaborator opportunity scope.")
+        add("Open positions",counts["active_opportunities"],"Approved positions still being filled.")
+        add("People needed",counts["requested_positions"],"People needed across open positions.")
+        add("Active candidates",counts["candidates"],"People currently being worked on positions you can see.")
         data["charts"].append(chart("Recruiting pipeline",[{"label":r["stage__label"],"count":r["count"]} for r in stages],"Where candidates are right now."))
-        data["charts"].append(chart("Opportunity creation trend",[{"label":r["month"].strftime("%b %Y"),"count":r["count"]} for r in months[-24:]],"New positions opened each month."))
+        data["charts"].append(chart("New positions by month",[{"label":r["month"].strftime("%b %Y"),"count":r["count"]} for r in months[-24:]],"New positions opened each month."))
         if tab=="opportunities":
             records,data["page"]=page_rows(opps.select_related("need__campaign","need__organization","need__effective_revision").annotate(candidate_total=Count("candidates",filter=Q(candidates__merged_into__isnull=True),distinct=True)),request,export)
             data["report_rows"]=[{"position":o.need.effective_revision.title if o.need.effective_revision else "Approved position not recorded","customer":o.need.organization.name,"campaign":o.need.campaign.name if o.need.campaign_id else "General recruiting","state":o.need.get_status_display(),"quantity":o.need.effective_revision.worker_quantity if o.need.effective_revision else None,"candidates":o.candidate_total,"url":reverse("recruiting:matching",args=[o.pk])} for o in records]
-            data["columns"]=[("position","Position","text"),("customer","Customer","text"),("campaign","Campaign","text"),("state","Position state","text"),("quantity","Workers requested","number"),("candidates","Candidate engagements","number")]
-            data["source_detail"]="Opportunity creation date cohort; current position state and all retained unmerged candidate engagements are labelled separately. General candidates, campaign sources and employer-specific engagements are not interchangeable."
-    if tab in ("highlights","hires") and "hires" in tabs and not filters.get("event"):
+            data["columns"]=[("position","Position","text"),("customer","Customer","text"),("campaign","Campaign","text"),("state","Status","text"),("quantity","People needed","number"),("candidates","Candidates","number")]
+            data["source_detail"]="Positions opened in this period, with how many candidates each has."
+    if tab in ("opportunities","hires") and "hires" in tabs and not filters.get("event"):
         hires=metrics.confirmed_hires(actor,filters)
-        add("Confirmed hires",hires.count(),"Explicit BTW-confirmed hired outcomes with attributable confirmation evidence.",reverse("internal:reports")+"?tab=hires")
+        add("Hires",hires.count(),"Hires confirmed by Built to Work.")
         groups=list(hires.values("opportunity__need__organization__name").annotate(count=Count("pk",distinct=True)).order_by("-count")[:10])
-        data["charts"].append(chart("Confirmed hires by customer",[{"label":g["opportunity__need__organization__name"],"count":g["count"]} for g in groups],"Top ten customers by confirmed hires."))
+        data["charts"].append(chart("Hires by customer",[{"label":g["opportunity__need__organization__name"],"count":g["count"]} for g in groups],"Top ten customers by confirmed hires."))
         hire_months=list(hires.annotate(month=TruncMonth("confirmed_on",tzinfo=ZoneInfo(definitions.REPORT_TIMEZONE))).values("month").annotate(count=Count("pk")).order_by("month"))
-        data["charts"].append(chart("Confirmed hiring trend",[{"label":r["month"].strftime("%b %Y"),"count":r["count"]} for r in hire_months[-24:]],"Confirmed hires by month."))
+        data["charts"].append(chart("Hires by month",[{"label":r["month"].strftime("%b %Y"),"count":r["count"]} for r in hire_months[-24:]],"Hires confirmed by Built to Work, by month."))
         if tab=="hires":
             records,data["page"]=page_rows(hires,request,export)
             data["report_rows"]=[{"participant":str(h.participant),"customer":h.opportunity.need.organization.name,"campaign":h.opportunity.need.campaign.name if h.opportunity.need.campaign_id else "General recruiting","position":h.opportunity.need.effective_revision.title if h.opportunity.need.effective_revision else "Not recorded","confirmed":h.confirmed_on.isoformat(),"elapsed":round((h.confirmed_on-h.created_at).total_seconds()/86400,2) if h.confirmed_on and h.confirmed_on>=h.created_at else None,"url":reverse("recruiting:candidate-detail",args=[h.pk])} for h in records]
@@ -180,9 +198,9 @@ def workspace_data(actor,tab,filters,request,*,export=False):
             data["source_detail"]="Date filters apply to the actual confirmation audit timestamp. Elapsed days are from candidate engagement creation to confirmation; no application or employment-start date is fabricated."
     if tab in ("highlights","customers") and "customers" in tabs and not filters.get("event"):
         customers,needs,counts=metrics.customer_projection(actor,filters)
-        add("Active customers",counts["active_customers"],"Current active organizations; date filters apply to activity records below.",reverse("internal:reports")+"?tab=customers")
-        add("Workforce requests",counts["workforce_requests"],"Recorded request groups created within the selected period.")
-        add("Open approved positions",counts["active_positions"],"Approved active positions; not an inferred count of still-unfilled seats.")
+        add("Active customers",counts["active_customers"],"Customers marked active.",reverse("internal:reports")+"?tab=customers")
+        add("Workforce requests",counts["workforce_requests"],"Hiring requests customers made in this period.")
+        add("Open approved positions",counts["active_positions"],"Approved positions still being filled.")
         status=list(needs.values("status").annotate(count=Count("pk")).order_by("status"))
         data["charts"].append(chart("Customer position status",[{"label":g["status"].replace("_"," ").title(),"count":g["count"]} for g in status],"Current state of positions created in the reporting period."))
         activity=list(needs.annotate(month=TruncMonth("created_at",tzinfo=ZoneInfo(definitions.REPORT_TIMEZONE))).values("month").annotate(count=Count("pk")).order_by("month"))
@@ -190,9 +208,9 @@ def workspace_data(actor,tab,filters,request,*,export=False):
         if tab=="customers":
             records,data["page"]=page_rows(customers.annotate(position_count=Count("workforce_needs",distinct=True),request_count=Count("workforce_requests",distinct=True)),request,export)
             data["report_rows"]=[{"customer":c.name,"state":c.get_status_display(),"positions":c.position_count,"requests":c.request_count,"url":reverse("customers:workspace",args=[c.pk,"overview"])} for c in records]
-            data["columns"]=[("customer","Customer","text"),("state","Current state","text"),("positions","Retained position records","number"),("requests","Retained request groups","number")]
-            data["source_detail"]="Customer rows show retained organization totals; activity KPIs and charts use the selected source-creation period. Open the source workspace for full position/request history."
-            data["notes"].extend(["Customer-associated events: unavailable because no authoritative customer-event relationship exists.","Qualified-candidate and open-seat totals: unavailable without a reliable recorded common outcome/filled-seat definition. Existing position matching remains available; event qualification is not substituted.","Revenue, customer spend, invoices and profitability are outside event-cost reporting."])
+            data["columns"]=[("customer","Customer","text"),("state","Status","text"),("positions","Positions","number"),("requests","Hiring requests","number")]
+            data["source_detail"]="Each customer with their positions and hiring requests. Open a customer for the full history."
+            data["notes"].append("Money from customers (fees, monthly agreements, charges) is under the Business tab.")
     if tab=="payroll":
         qs=metrics.date_scope(PayrollPeriod.objects.select_related("current_version").defer("current_version__snapshot").annotate(
             reported_total=F("current_version__snapshot__totals__total"),
@@ -202,16 +220,12 @@ def workspace_data(actor,tab,filters,request,*,export=False):
         rows=[]
         for p in records:
             rows.append({"week":str(p.starts_on)+" – "+str(p.ends_on),"state":p.get_state_display(),"version":p.current_version.number if p.current_version_id else None,"total":p.reported_total if p.current_version_id else None,"ap":submission_status(p),"url":reverse("reporting:payroll",args=[p.starts_on.isoformat()])})
-        data["report_rows"]=rows;data["columns"]=[("week","Monday–Sunday period","text"),("state","State","text"),("version","Version","number"),("total","Reported amount USD","money"),("ap","A/P submission","text")]
-        add("Recorded weekly periods",qs.count(),"Nonoverlapping Monday–Sunday periods; date filters select week starts.")
-        add("Approved periods",qs.filter(state="approved").count(),"Explicit designated-Administrator approval, not payment status.")
-        add("Under correction",qs.filter(state="reopened").count(),"Previous approved versions and submissions are retained.")
-        data["charts"]=[chart("Weekly payroll state",[{"label":r["state"].title(),"count":r["count"]} for r in qs.values("state").annotate(count=Count("pk"))],"Weekly 1099 payroll status.")]
-        data["notes"].append("Payroll reminders and earnings-statement delivery remain deferred to Build 18. A/P submission tracking records a manual action; it sends no email.")
-        data["source_detail"]="Compensation and reimbursements remain separate. Open a week to compile, approve, correct, export or record its manual A/P submission."
-    if definitions.INTEREST_MAPPING is None and tab in ("highlights","events"):
-        data["notes"].append("Interested-in-work and Qualified Lead metrics are unavailable pending the owner decision on mapping the existing employment-interest values. No mapping has been assumed.")
-    if not data["cards"] and tab=="highlights":data["notes"].append("No business reporting sources are available under your current permissions. Your private My Pay area remains separate.")
+        data["report_rows"]=rows;data["columns"]=[("week","Pay week","text"),("state","Status","text"),("version","Version","number"),("total","Total","money"),("ap","Sent to accounts payable","text")]
+        add("Recorded weekly periods",qs.count(),"Monday–Sunday pay weeks in this period.")
+        add("Approved periods",qs.filter(state="approved").count(),"Weeks approved for payment.")
+        add("Under correction",qs.filter(state="reopened").count(),"Weeks reopened to fix something; the earlier version is kept.")
+        data["charts"]=[chart("Weekly payroll state",[{"label":r["state"].title(),"count":r["count"]} for r in qs.values("state").annotate(count=Count("pk"))],"Where each pay week stands.")]
+        data["source_detail"]="Open a week to compile, approve, fix or export it, or to note when it was sent to accounts payable. Pay and reimbursements (per diem, mileage) are shown separately."
     from urllib.parse import urlsplit,parse_qs
     base=reverse("internal:reports")
     scopes={"events":{"start","end","event","region"},"participants":{"start","end","event","region","identifier","segments","travel","assessment","score_min","score_max"},"customers":{"start","end","customer","region","campaign","opportunity"},"opportunities":{"start","end","customer","region","campaign","opportunity"},"hires":{"start","end","customer","region","campaign","opportunity"},"payroll":{"start","end"}}

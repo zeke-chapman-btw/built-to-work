@@ -74,7 +74,7 @@ class FinalRefinementTests(TestCase):
         response = self.client.get(reverse('internal:reports'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Reports &amp; Analytics')
-        self.assertContains(response, 'No reports available for your account')
+        self.assertContains(response, 'Nothing to show')
         self.assertEqual(response.context['report_destinations'], [])
         self.assertNotContains(response, 'href="'+reverse('event_reports:index')+'"')
         self.assertNotContains(response, 'href="'+reverse('workdays:reports')+'"')

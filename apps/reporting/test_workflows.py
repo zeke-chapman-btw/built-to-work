@@ -86,9 +86,12 @@ class ReportingHTTPTests(ReportingFixtures):
     def setUp(self):self.client.force_login(self.admin,backend='django.contrib.auth.backends.ModelBackend')
     def test_all_seven_tabs_and_filter_errors(self):
         self.person();self.day()
-        for tab in ['highlights','events','payroll','participants','customers','opportunities','hires']:
+        for tab in ['highlights','events','payroll','customers','recruiting']:
             with self.subTest(tab=tab):
                 response=self.client.get(reverse('reporting:workspace'),{'tab':tab});self.assertEqual(response.status_code,200);self.assertContains(response,'Reports &amp; Analytics')
+        # Old tab addresses still work.
+        self.assertRedirects(self.client.get(reverse('reporting:workspace'),{'tab':'hires'}),reverse('reporting:workspace')+'?tab=recruiting',fetch_redirect_response=False)
+        self.assertRedirects(self.client.get(reverse('reporting:workspace'),{'tab':'participants'}),reverse('insights:insights')+'?view=people',fetch_redirect_response=False)
         r=self.client.get(reverse('reporting:workspace'),{'tab':'events','start':'2026-11-05','end':'2026-11-01'});self.assertContains(r,'Through must be on or after From')
         self.assertEqual(self.client.get(reverse('reporting:workspace'),{'tab':'events','start':'bad','format':'csv'}).status_code,400)
     def test_approved_interest_mapping_and_recorded_preference_drilldown(self):
@@ -100,17 +103,20 @@ class ReportingHTTPTests(ReportingFixtures):
         result=event_metrics(self.admin,Event.objects.filter(pk=self.event.pk))[0]
         self.assertEqual((result["interested"],result["qualified"]),(2,2))
         response=self.client.get(reverse("reporting:event-people",args=[self.event.pk]));self.assertContains(response,"Seeking work");self.assertContains(response,"Approved Yes/Maybe/No mapping")
-    def test_kpi_drilldown_preserves_the_selected_date_cohort(self):
+    def test_events_tab_counts_people_by_where_they_first_came_in(self):
         from datetime import timedelta
-        from urllib.parse import urlsplit,parse_qs
-        from apps.events.models import Event,EventRegistration
+        from apps.events.models import Event
         from apps.participants.models import Participant
-        self.person();other=Event.objects.create(name="SYNTHETIC later event",start_at=self.when+timedelta(days=40),end_at=self.when+timedelta(days=41))
-        person=Participant.objects.create(first_name="SYNTHETIC",last_name="Later acquisition");EventRegistration.objects.create(event=other,participant=person)
-        response=self.client.get(reverse("reporting:workspace"),{"start":"2026-11-01","end":"2026-11-30"})
-        card=next(c for c in response.context["cards"] if c["label"]=="Unique event leads")
-        self.assertEqual(card["value"],1);query=parse_qs(urlsplit(card["url"]).query);self.assertEqual(query["start"],["2026-11-01"])
-        detail=self.client.get(card["url"]);self.assertEqual(next(c["value"] for c in detail.context["cards"] if c["label"]=="Unique event leads"),1)
+        from apps.participants.workspace_models import ParticipantAcquisition
+        later=Event.objects.create(name="SYNTHETIC later event",start_at=self.when+timedelta(days=40),end_at=self.when+timedelta(days=41))
+        for event in (self.event,later):
+            person=Participant.objects.create(first_name="SYNTHETIC",last_name="Acquired "+event.name)
+            ParticipantAcquisition.objects.create(participant=person,channel="event",event=event,acquired_at=event.start_at)
+        start=self.event.start_at.date().isoformat();end=(self.event.start_at.date()+timedelta(days=5)).isoformat()
+        response=self.client.get(reverse("reporting:workspace"),{"tab":"events","start":start,"end":end})
+        card=next(c for c in response.context["cards"] if c["label"]=="New participants from events")
+        self.assertEqual(card["value"],1)
+        self.assertEqual([r["event"] for r in response.context["report_rows"]],[self.event.name])
     def test_event_financial_category_and_workday_detail(self):
         from apps.event_reports.models import ManualExpense,ExpenseCategory
         self.day();category=ExpenseCategory.objects.get(name="Fuel")

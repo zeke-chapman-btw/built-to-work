@@ -278,6 +278,6 @@ def operational_metrics(actor):
     def placed():
         return canonical_records(_confirmed_hires(actor,{})).aggregate(n=Count('_canonical_person',distinct=True))['n']
     metric('Hires','Unique canonical people · current explicitly confirmed hires · all time',
-        placed,reverse('internal:reports')+'?tab=hires',['hires','opportunities'],
+        placed,reverse('internal:reports')+'?tab=recruiting',['hires','opportunities'],
         lambda:f"{canonical_records(_confirmed_hires(actor,{}).filter(confirmed_on__gte=month_start,confirmed_on__lte=now)).aggregate(n=Count('_canonical_person',distinct=True))['n']} hired this month")
     return metrics

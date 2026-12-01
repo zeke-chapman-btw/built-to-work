@@ -56,7 +56,7 @@ class ReportingRecruitingTests(WorkflowFixtures,TestCase):
         user=get_user_model().objects.create_user('synthetic-restricted-report-recruiter',is_staff=True);user.groups.add(Group.objects.get(name=ROLE_GROUPS['recruiter']))
         self.assertEqual(metrics.recruiting_cohort(user,{}).count(),0)
         self.client.force_login(user,backend='django.contrib.auth.backends.ModelBackend')
-        response=self.client.get(reverse('reporting:workspace'),{'tab':'opportunities'});self.assertEqual(response.status_code,200);self.assertNotContains(response,self.need.organization.name)
+        response=self.client.get(reverse('reporting:workspace'),{'tab':'recruiting'});self.assertEqual(response.status_code,200);self.assertNotContains(response,self.need.organization.name)
         self.assertEqual(self.client.get(reverse('reporting:workspace'),{'tab':'customers'}).status_code,403)
 
 @skipUnlessDBFeature('has_select_for_update')
