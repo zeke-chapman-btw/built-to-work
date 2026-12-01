@@ -123,10 +123,16 @@ def lead_sources(actor, start, end):
     event_rows = []
     for event in events:
         cost, complete = costs.get(event.pk, (None, False))
+        if not complete and not cost:
+            cost = None  # nothing recorded in this app (e.g. events run in base44 before pay was brought over)
         event_rows.append(dict(event=event, **summarize(by_event[event.pk], cost, complete)))
     all_event_ids = set().union(*by_event.values()) if by_event else set()
-    event_cost = sum((r["cost"] or ZERO) for r in event_rows) if event_rows else None
-    events_complete = all(r["cost_complete"] for r in event_rows)
+    # Cost per person/qualified/hire for events only counts events that have costs, so events
+    # with nothing recorded don't make events look cheaper than they are.
+    costed = [r for r in event_rows if r["cost"] is not None]
+    costed_ids = set().union(*(by_event[r["event"].pk] for r in costed)) if costed else set()
+    event_cost = sum((r["cost"] for r in costed), ZERO) if costed else None
+    events_complete = bool(costed) and all(r["cost_complete"] for r in costed)
 
     labels = {"facebook": "Facebook", "google": "Google", "other": "Other online (tagged)", "untagged": "Online, source not tagged"}
     channel_rows = []
@@ -138,8 +144,13 @@ def lead_sources(actor, start, end):
     all_online = set().union(*online.values()) if online else set()
     online_cost = spend_between(start, end)
     unknown = {r["pk"] for r in rows} - all_event_ids - all_online
+    event_total = summarize(all_event_ids, event_cost, events_complete)
+    if costed_ids != all_event_ids:
+        priced = summarize(costed_ids, event_cost, events_complete)
+        event_total.update(per_person=priced["per_person"], per_qualified=priced["per_qualified"], per_hire=priced["per_hire"])
+    event_total.update(costed_events=len(costed), all_events=len(event_rows), costed_people=len(costed_ids))
     totals = [
-        dict(key="event", label="Events", **summarize(all_event_ids, event_cost, events_complete)),
+        dict(key="event", label="Events", **event_total),
         dict(key="online", label="Online (all)", **summarize(all_online, online_cost)),
     ]
     if unknown:

@@ -4,6 +4,7 @@ app_name="reporting"
 urlpatterns=[
  path("",views.workspace,name="workspace"),
  path("usage/",views.usage,name="usage"),
+ path("speed-check/",__import__("apps.reporting.speed_check",fromlist=["speed_check"]).speed_check,name="speed-check"),
  path("events/<uuid:event_id>/",views.event_report,name="event"),
  path("events/<uuid:event_id>/people/",views.event_participants,name="event-people"),
  path("events/<uuid:event_id>/figures/new/",views.manual_figure,name="figure-new"),
