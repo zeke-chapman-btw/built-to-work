@@ -59,6 +59,51 @@ def _facets(request):
     return HttpResponse("\n".join(lines), content_type="text/plain")
 
 
+def _blocks(request):
+    """Time the summary pieces of the participant report one by one (stops after ~20 seconds)."""
+    from django.db.models import Count
+    from django.db.models.functions import Lower, Trim, TruncMonth
+    from apps.participants.discovery import discover, segment_criteria, current_interest_expression, assessment_queryset
+    from apps.participants.identity import member_ids, canonical_records
+    from apps.event_reports.activity import activity_sources
+    user = request.user
+    base = lambda d: discover(user, segment_criteria({}, d), strict=True)[1]
+    population = discover(user, {}, strict=True)[1]
+    holder = {}
+    steps = [
+        ("population count", lambda: population.count()),
+        ("geography", lambda: list(base("state").annotate(key=Lower(Trim("state"))).values("key").annotate(n=Count("pk", distinct=True))[:10])),
+        ("interests", lambda: list(base("interest").annotate(key=Lower(Trim(current_interest_expression()))).values("key").annotate(n=Count("pk", distinct=True)).order_by("-n")[:12])),
+        ("months", lambda: list(base("acquisition_month").filter(acquisition__acquired_at__isnull=False).annotate(month=TruncMonth("acquisition__acquired_at")).values("month").annotate(n=Count("pk", distinct=True))[:24])),
+        ("member ids", lambda: holder.setdefault("m", member_ids(population)) and len(holder["m"])),
+        ("activity sources", lambda: holder.setdefault("s", activity_sources()) and "ok"),
+        ("registrations", lambda: holder["s"]["registrations"].filter(participant_id__in=holder["m"]).count()),
+        ("registered people", lambda: canonical_records(holder["s"]["registrations"].filter(participant_id__in=holder["m"])).values("_canonical_person").distinct().count()),
+        ("sessions", lambda: len(list(canonical_records(holder["s"]["sessions"].filter(participant_id__in=holder["m"])).values_list("_canonical_person", flat=True)))),
+        ("attendance", lambda: len(list(canonical_records(holder["s"]["attendance"].filter(participant_id__in=holder["m"])).values_list("_canonical_person", flat=True)))),
+    ]
+    for kind in ("quiz", "simulator", "game"):
+        def run(kind=kind):
+            records, field = assessment_queryset(kind)
+            records = records.filter(**{field + "__in": holder["m"]})
+            return (records.count(), canonical_records(records, field).values("_canonical_person").distinct().count())
+        steps.append((f"assessments {kind}", run))
+    lines, spent = [], 0.0
+    for name, fn in steps:
+        if spent > 20:
+            lines.append(f"stopped before {name}")
+            break
+        start = time.monotonic()
+        try:
+            result = fn()
+        except Exception as exc:
+            result = f"error: {exc.__class__.__name__}: {str(exc)[:120]}"
+        took = time.monotonic() - start
+        spent += took
+        lines.append(f"{name}: {took:.2f}s ({result if not isinstance(result, list) else len(result)})")
+    return HttpResponse("\n".join(lines), content_type="text/plain")
+
+
 @login_required
 @require_GET
 def speed_check(request):
@@ -66,9 +111,9 @@ def speed_check(request):
         raise PermissionDenied
     from apps.participants.identity import identity_context
     part = request.GET.get("part", "")
-    if part == "facets":
+    if part in ("facets", "blocks"):
         with identity_context():
-            return _facets(request)
+            return (_facets if part == "facets" else _blocks)(request)
     parts = _parts(request.user)
     if part not in parts:
         return HttpResponse("parts: " + ", ".join(parts), content_type="text/plain")

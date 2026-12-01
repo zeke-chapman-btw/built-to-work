@@ -93,7 +93,8 @@ def lead_sources(actor, start, end):
     from apps.events.models import Event
     rules = QualificationRules.current()
     lo, hi = _bounds(start, end)
-    people = people_for(actor).filter(acquisition__acquired_at__gte=lo, acquisition__acquired_at__lt=hi)
+    people = (people_for(actor).filter(acquisition__acquired_at__gte=lo, acquisition__acquired_at__lt=hi)
+              .exclude(acquisition__event__leave_out_of_reports=True))
     rows = list(people.values("pk", "acquisition__channel", "acquisition__ad_channel", "acquisition__event_id"))
     judged = evaluate(people, rules)
     qualified, strong = judged["qualified"], judged["high_score"]
@@ -118,7 +119,7 @@ def lead_sources(actor, start, end):
             by_event[r["acquisition__event_id"]].add(r["pk"])
         elif r["acquisition__channel"] == "online":
             online[r["acquisition__ad_channel"] or "untagged"].add(r["pk"])
-    events = list(Event.objects.filter(pk__in=by_event.keys()).filter(admin_preview_fixture__isnull=True).order_by("start_at"))
+    events = list(Event.objects.filter(pk__in=by_event.keys(), leave_out_of_reports=False).filter(admin_preview_fixture__isnull=True).order_by("start_at"))
     costs = event_costs(actor, events)
     event_rows = []
     for event in events:
@@ -291,7 +292,8 @@ def _situation(code):
 def breakdowns(actor, start, end):
     from apps.participants.workspace_access import people_for
     lo, hi = _bounds(start, end)
-    people = people_for(actor).filter(acquisition__acquired_at__gte=lo, acquisition__acquired_at__lt=hi)
+    people = (people_for(actor).filter(acquisition__acquired_at__gte=lo, acquisition__acquired_at__lt=hi)
+              .exclude(acquisition__event__leave_out_of_reports=True))
     rows = list(people.values("pk", "date_of_birth", "life_stage", "career_profile__employment_status", "acquisition__channel"))
     judged = evaluate(people)
     qualified = judged["qualified"]

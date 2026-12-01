@@ -171,3 +171,28 @@ class HiringNumbersTests(EmployerFixtures, TestCase):
         self.assertEqual(labels["Interviewed or scheduled"], 1)
         self.client.force_login(self.admin, backend=BACKEND)
         self.assertContains(self.client.get(reverse("insights:insights") + "?view=hiring"), "Where candidates drop off")
+
+
+class LeftOutEventTests(TestCase):
+    def test_left_out_event_is_not_counted(self):
+        from apps.events.models import Event
+        from apps.participants.models import Participant
+        from apps.participants.workspace_models import ParticipantAcquisition
+        admin = get_user_model().objects.create_superuser("lo-admin", "lo@example.test", "x-test-only")
+        now = timezone.now()
+        kept = Event.objects.create(name="SYNTHETIC kept", start_at=now - timedelta(days=5), end_at=now - timedelta(days=4), status="completed")
+        left = Event.objects.create(name="SYNTHETIC why day", start_at=now - timedelta(days=5), end_at=now - timedelta(days=4), status="completed",
+                                    leave_out_of_reports=True, report_note="Parent company event")
+        for i, event in enumerate([kept, left]):
+            p = Participant.objects.create(first_name="SYNTHETIC", last_name=f"LO{i}")
+            ParticipantAcquisition.objects.create(participant=p, channel="event", event=event, acquired_at=now - timedelta(days=5))
+        today = timezone.localdate()
+        data = metrics.lead_sources(admin, today - timedelta(days=30), today)
+        self.assertEqual([r["event"].name for r in data["events"]], ["SYNTHETIC kept"])
+        self.assertEqual(data["everyone"]["people"], 1)
+        from apps.reporting.metrics import _event_cohort
+        self.assertEqual(list(_event_cohort(admin, {}).values_list("name", flat=True)), ["SYNTHETIC kept"])
+        self.assertEqual(list(_event_cohort(admin, {"event": left}).values_list("name", flat=True)), ["SYNTHETIC why day"])
+        self.client.force_login(admin, backend=BACKEND)
+        page = self.client.get(reverse("events:event_detail", args=[left.pk]))
+        self.assertContains(page, "Left out of lead and cost reports: Parent company event")

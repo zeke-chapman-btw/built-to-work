@@ -11,6 +11,6 @@ class SpeedCheckTests(TestCase):
         self.assertEqual(self.client.get(reverse("reporting:speed-check")).status_code, 403)
         admin = User.objects.create_superuser("sc-admin", "sc@example.test", "x-test-only")
         self.client.force_login(admin, backend="django.contrib.auth.backends.ModelBackend")
-        for part in ("events", "cost", "finalized", "participants", "want", "recruiting", "hires", "customers", "facets"):
+        for part in ("events", "cost", "finalized", "participants", "want", "recruiting", "hires", "customers", "facets", "blocks"):
             page = self.client.get(reverse("reporting:speed-check") + "?part=" + part)
             self.assertEqual(page.status_code, 200)

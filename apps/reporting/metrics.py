@@ -40,6 +40,7 @@ def event_cohort(actor, filters):
 def _event_cohort(actor, filters):
     qs = date_scope(Event.objects.filter(admin_preview_fixture__isnull=True),"start_at",filters)
     if filters.get("event"): qs = qs.filter(pk=filters["event"].pk)
+    else: qs = qs.filter(leave_out_of_reports=False)  # e.g. parent-company days; still reachable when picked on purpose
     if filters.get("region"): qs = qs.filter(state__iexact=filters["region"].strip())
     # There is no authoritative customer-event relationship in this schema.
     if filters.get("customer"):

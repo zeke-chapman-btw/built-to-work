@@ -54,6 +54,12 @@ class Event(models.Model):
     managed_in_base44 = models.BooleanField(
         "Managed outside of this app", default=False, db_default=False,
         help_text="No reminders or to-dos are sent for this event. Untick once the event is run from this app.")
+    leave_out_of_reports = models.BooleanField(
+        "Leave out of lead and cost reports", default=False, db_default=False,
+        help_text="For events like parent-company or internal days. Staff pay still goes through payroll as normal; "
+                  "its sign-ups, participants and costs aren't counted in Reports or Insights.")
+    report_note = models.CharField("Why it's left out", max_length=200, blank=True, default="", db_default="",
+                                   help_text="For example: Parent company event.")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
