@@ -100,6 +100,7 @@ This handbook shows you the parts for your role. Step-by-step click-throughs are
 - **Jobs:** see posted jobs and say they're interested. BTW sees the interest on the position.
 - **Profile:** update contact details, work history and documents.
 - **Help:** participant guides.
+- **How they get in:** everyone who signs up gets a link to set up their account. Online sign-ups get it in the thank-you email right away; event sign-ups get it in the after-event email the next morning. Reminders follow on day 3 and day 7. Staff can re-send it from the person's page.
 
 To see it the way they do: Settings → Portals."""),
 
@@ -171,6 +172,19 @@ Admins and managers can see it with practice data: Settings → Portals."""),
 - **Sign-in messages:** Settings → Sign-in messages, a pop-up shown on next sign-in, by account type.
 - **Email signatures:** each person sets theirs. The company logo is added automatically.
 - **Connections:** Stripe (billing), Mailchimp (marketing), email and text. Keys are entered on the app's Connections page, never shared in chat."""),
+]
+
+HANDBOOK += [
+    dict(slug="automatic-emails", position=305, audiences=["admin"], title="Emails and texts people get from us",
+         summary="Thank-you emails, account links, news lists and one-to-one messages.",
+         guides=[],
+         body="""- **After an online sign-up:** the thank-you email goes right away, with their link to set up their account and our Facebook page. Turn it on and edit it in Settings → Connections → Thank-you email (also from the sign-up form page).
+- **After an event:** at 10 AM the next morning, everyone who checked in gets a thank-you email naming the event, with their account link. Settings → Connections → After-event email. It's never sent more than 3 days late.
+- **Account reminders:** if they haven't set up their account, a reminder goes on day 3 and day 7 after the link was sent.
+- **News by email:** people who said yes are kept in Mailchimp automatically. Write and send news emails in Mailchimp.
+- **News by text:** people who said yes are kept in the EZ Texting group "Built to Work news". Write and send the text in EZ Texting to that group.
+- **Stay-in-touch email:** a one-time email asking past participants if they want news. Settings → Connections → Stay-in-touch email. Each address is asked once; it can be sent again later to people added since.
+- **One-to-one texts and emails:** recruiters can always text or email someone from their page, whatever they chose about news. The only block is a phone that replied STOP, until it replies START."""),
 ]
 
 
