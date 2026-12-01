@@ -36,9 +36,11 @@ FACETS = [("channel", "event"), ("state", "ga"), ("employment", "seeking"), ("ex
           ("assessment", "simulator"), ("assessment", "quiz")]
 
 
-def _facets(request):
+def _facets(request, grouped=False):
     """Time one participant-chart group count at a time (stops after ~20 seconds)."""
-    from apps.participants.discovery import discover, segment_criteria
+    from apps.participants.discovery import discover, segment_criteria, apply_facet
+    from apps.reporting.metrics import _participant_population
+    population = _participant_population(request.user, {})[0] if grouped else None
     lines, spent = [], 0.0
     only = request.GET.get("facet")
     for dimension, bucket in FACETS:
@@ -49,8 +51,11 @@ def _facets(request):
             break
         start = time.monotonic()
         try:
-            form, people, _ = discover(request.user, segment_criteria({}, dimension, bucket), strict=True)
-            n = people.count() if form.is_valid() else "invalid"
+            if grouped:
+                n = apply_facet(population, dimension, bucket, request.user).count()
+            else:
+                form, people, _ = discover(request.user, segment_criteria({}, dimension, bucket), strict=True)
+                n = people.count() if form.is_valid() else "invalid"
         except Exception as exc:
             n = f"error: {exc.__class__.__name__}"
         took = time.monotonic() - start
@@ -111,8 +116,10 @@ def speed_check(request):
         raise PermissionDenied
     from apps.participants.identity import identity_context
     part = request.GET.get("part", "")
-    if part in ("facets", "blocks"):
+    if part in ("facets", "blocks", "grouped"):
         with identity_context():
+            if part == "grouped":
+                return _facets(request, grouped=True)
             return (_facets if part == "facets" else _blocks)(request)
     parts = _parts(request.user)
     if part not in parts:
