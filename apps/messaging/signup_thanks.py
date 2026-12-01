@@ -34,6 +34,9 @@ NEW_DEFAULT_LINE = "In the meantime, follow us on [Facebook](https://www.faceboo
 def config():
     row = ConnectionSetting.objects.filter(key=KEY).first()
     values = dict(row.values or {}) if row else {}
+    for field in ("subject", "body"):
+        if isinstance(values.get(field), str):
+            values[field] = values[field].replace("\r\n", "\n").replace("\r", "\n")
     got = "We've got your information.\n\n"
     if values.get("body") and "{account}" not in values["body"] and got in values["body"]:
         values["body"] = values["body"].replace(got, got + "{account}\n\n", 1)
@@ -47,7 +50,7 @@ def config():
 
 def save_config(actor, **changes):
     values = config()
-    values.update(changes)
+    values.update({k: v.replace("\r\n", "\n") if isinstance(v, str) else v for k, v in changes.items()})
     store.save(key=KEY, values=values, actor=actor)
     return values
 
@@ -60,7 +63,11 @@ def fill_account(body, url):
     """Put the account sentence where {account} is (or leave it out when there's no link)."""
     import re
     if "{account}" not in body:
-        return body
+        if not url:
+            return body
+        parts = body.split("\n\n")
+        at = 2 if len(parts) > 2 else len(parts)  # after "Hi …" and the first paragraph
+        return "\n\n".join(parts[:at] + [ACCOUNT_LINE.replace("{url}", url)] + parts[at:])
     if url:
         return body.replace("{account}", ACCOUNT_LINE.replace("{url}", url))
     return re.sub(r"[ \t]*\{account\}[ \t]*\n?\n?", "", body)

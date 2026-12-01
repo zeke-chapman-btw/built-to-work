@@ -69,3 +69,16 @@ class FacebookLinkTests(TestCase):
     def test_old_saved_wording_gets_the_link(self):
         st.save_config(None, body="Hi\n\nIn the meantime, you can see where we'll be next at builttoworkusa.com.")
         self.assertIn("[Facebook](", st.config()["body"])
+
+
+class WordingSavedFromBrowserTests(TestCase):
+    def test_windows_line_breaks_still_get_the_account_sentence(self):
+        st.save_config(None, body="Hi {first_name},\r\n\r\nThanks for signing up with Built to Work! We've got your information.\r\n\r\nTalk soon")
+        _s, body = st.compose("ann", account_url="https://x.test/w/1")
+        self.assertIn("We've got your information.\n\nYour Built to Work account is ready: [Set up your account](https://x.test/w/1)", body)
+        self.assertNotIn("\r", body)
+
+    def test_custom_wording_without_placeholder_still_gets_link(self):
+        st.save_config(None, body="Hi {first_name},\n\nWelcome aboard.\n\nBye")
+        _s, body = st.compose("ann", account_url="https://x.test/w/1")
+        self.assertEqual(body.split("\n\n")[2][:30], "Your Built to Work account is ")

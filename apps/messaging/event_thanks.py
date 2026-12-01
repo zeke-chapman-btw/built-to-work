@@ -32,6 +32,9 @@ DEFAULT_BODY = (
 def config():
     row = ConnectionSetting.objects.filter(key=KEY).first()
     values = dict(row.values or {}) if row else {}
+    for field in ("subject", "body"):
+        if isinstance(values.get(field), str):
+            values[field] = values[field].replace("\r\n", "\n").replace("\r", "\n")
     values.setdefault("subject", DEFAULT_SUBJECT)
     values.setdefault("body", DEFAULT_BODY)
     values.setdefault("enabled", False)
@@ -40,7 +43,7 @@ def config():
 
 def save_config(actor, **changes):
     values = config()
-    values.update(changes)
+    values.update({k: v.replace("\r\n", "\n") if isinstance(v, str) else v for k, v in changes.items()})
     store.save(key=KEY, values=values, actor=actor)
     return values
 
