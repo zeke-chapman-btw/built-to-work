@@ -1,0 +1,20 @@
+{% extends 'shared/workspace_landing.html' %}{% load static humanize %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'internal/css/record_ui.css' %}?v=rui-1112">{% endblock %}
+{% block workspace_class %}ux-settings-page{% endblock %}
+{% block workspace_content %}<div class="cp3" style="max-width:980px;display:grid;gap:16px">
+<p style="margin:0;color:#52525b">Brings past work days, mileage and pay weeks over from base44, exactly as base44 paid them. Voided days are skipped. Nothing is paid again and no one is emailed. Preview first; nothing is saved until you press Save.</p>
+{% if error %}<p role="alert" style="margin:0;padding:10px 14px;border-radius:10px;background:#fee2e2;color:#991b1b">{{ error }}</p>{% endif %}
+{% if preview %}
+<section class="cp3-card" style="padding:16px 20px"><h2 style="margin:0 0 8px;font-size:17px">Preview: {{ preview.rows|length }} work days, ${{ preview.grand|floatformat:2|intcomma }}</h2>
+{% if preview.problems %}<div style="padding:10px 14px;border-radius:10px;background:#fef9c3;color:#713f12;margin-bottom:10px"><strong>Fix these before saving:</strong><ul style="margin:6px 0 0">{% for p in preview.problems %}<li>{{ p }}</li>{% endfor %}</ul></div>{% endif %}
+<h3 style="font-size:15px;margin:12px 0 4px">Events</h3><table class="tr-table" style="width:100%"><thead><tr><th>base44 event</th><th>Matched to</th></tr></thead><tbody>{% for name, event in preview.events.items %}<tr><td>{{ name }}</td><td>{% if event %}{{ event.name }} <small style="color:#71717a">{{ event.start_at|date:"M j, Y" }}</small>{% else %}<strong style="color:#b91c1c">No match</strong>{% endif %}</td></tr>{% endfor %}</tbody></table>
+<h3 style="font-size:15px;margin:12px 0 4px">Totals</h3><table class="tr-table" style="width:100%"><thead><tr><th>Group</th><th style="text-align:right">Days</th><th style="text-align:right">Total</th></tr></thead><tbody>{% for key, t in preview.totals.items %}<tr><td>{{ key|cut:"event:"|cut:"person:"|cut:"week:" }} <small style="color:#71717a">{% if key|slice:":6" == "event:" %}event{% elif key|slice:":5" == "week:" %}pay week starting{% else %}person{% endif %}</small></td><td style="text-align:right">{{ t.days }}</td><td style="text-align:right">${{ t.total|floatformat:2|intcomma }}</td></tr>{% endfor %}</tbody></table>
+{% if preview.skipped %}<h3 style="font-size:15px;margin:12px 0 4px">Left out</h3><ul>{% for r, why in preview.skipped %}<li>{{ r.staff_name }}, {{ r.event_name }}, {{ r.work_date|date:"M j" }} (${{ r.total }}): {{ why }}</li>{% endfor %}</ul>{% endif %}
+{% if not preview.problems %}<form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="action" value="save"><button class="button button-primary" type="submit">Save {{ preview.rows|length }} work days and approve {{ preview.weeks|length }} pay weeks</button></form>{% endif %}
+</section>{% endif %}
+<form method="post" class="cp3-card" style="padding:16px 20px">{% csrf_token %}<input type="hidden" name="action" value="preview">
+<label for="b44-data" style="font-weight:600">base44 work days (JSON)</label>
+<textarea id="b44-data" name="data" rows="8" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:12px" required></textarea>
+<button class="button secondary" type="submit" style="margin-top:8px">Preview</button></form>
+{% if batches %}<section class="cp3-card" style="padding:16px 20px"><h2 style="margin:0 0 8px;font-size:17px">Earlier imports</h2>{% for b in batches %}<form method="post" style="display:flex;gap:10px;align-items:center;margin:6px 0">{% csrf_token %}<input type="hidden" name="action" value="undo"><input type="hidden" name="batch" value="{{ b }}"><span>Batch {{ b }}</span><button class="button secondary" type="submit">Undo this import</button></form>{% endfor %}<p class="cp3-note">Undo voids the imported days and reopens their pay weeks (approved history is kept, like any payroll correction).</p></section>{% endif %}
+</div>{% endblock %}

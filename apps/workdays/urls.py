@@ -3,6 +3,7 @@ from . import views
 app_name='workdays'
 urlpatterns=[
  path('',views.index,name='index'),
+ path('import-base44-pay/',__import__('apps.workdays.base44_pay',fromlist=['import_page']).import_page,name='base44-pay'),
  path('mine/',views.mine,name='mine'),
  path('events/<uuid:event_id>/',views.event_roster,name='event'),
  path('events/<uuid:event_id>/check-in/',views.checkin,name='checkin'),
