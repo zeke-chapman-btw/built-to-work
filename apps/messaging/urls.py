@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import connections, marketing_views, signature_views, templates_views, text_views, views
 
@@ -10,9 +11,13 @@ urlpatterns = [
     path("connections/mailchimp/sync/", marketing_views.mailchimp_sync_now, name="mailchimp-sync"),
     path("connections/mailchimp/disconnect/", marketing_views.mailchimp_disconnect, name="mailchimp-disconnect"),
     path("mailchimp/webhook/<str:secret>/", marketing_views.mailchimp_webhook, name="mailchimp-webhook"),
-    path("connections/after-event-email/", marketing_views.event_thanks_admin, name="event-thanks-admin"),
-    path("connections/thank-you-email/", marketing_views.signup_thanks_admin, name="signup-thanks-admin"),
-    path("connections/stay-in-touch/", marketing_views.stay_in_touch_admin, name="stay-in-touch-admin"),
+    path("automations/", connections.automations, name="automations"),
+    path("automations/after-event-email/", marketing_views.event_thanks_admin, name="event-thanks-admin"),
+    path("automations/thank-you-email/", marketing_views.signup_thanks_admin, name="signup-thanks-admin"),
+    path("automations/stay-in-touch/", marketing_views.stay_in_touch_admin, name="stay-in-touch-admin"),
+    path("connections/after-event-email/", RedirectView.as_view(pattern_name="messaging:event-thanks-admin", query_string=True)),
+    path("connections/thank-you-email/", RedirectView.as_view(pattern_name="messaging:signup-thanks-admin", query_string=True)),
+    path("connections/stay-in-touch/", RedirectView.as_view(pattern_name="messaging:stay-in-touch-admin")),
     path("stay-in-touch/preview/", marketing_views.stay_in_touch_preview, name="stay-in-touch-preview"),
     path("stay-in-touch/<str:token>/", marketing_views.stay_in_touch, name="stay-in-touch"),
     path("connections/", connections.connections, name="connections"),

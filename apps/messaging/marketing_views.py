@@ -253,7 +253,7 @@ def stay_in_touch_admin(request):
     return render(request, "messaging/stay_in_touch_admin.html", {
         "form": form, "values": values, "stats": sit.stats(), "preview_subject": subject, "preview_body": body,
         "sending_on": store.automatic_sending_enabled(), "signature_html": signatures.company(), "email_ready": bool(store.email_settings().get("source")),
-        "back": reverse("messaging:connections") + "#stay-in-touch",
+        "back": reverse("messaging:automations"),
     })
 
 

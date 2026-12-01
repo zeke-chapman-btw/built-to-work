@@ -82,3 +82,23 @@ class WordingSavedFromBrowserTests(TestCase):
         st.save_config(None, body="Hi {first_name},\n\nWelcome aboard.\n\nBye")
         _s, body = st.compose("ann", account_url="https://x.test/w/1")
         self.assertEqual(body.split("\n\n")[2][:30], "Your Built to Work account is ")
+
+
+class AutomationsPageTests(TestCase):
+    def test_lists_everything_and_old_addresses_forward(self):
+        admin = get_user_model().objects.create_superuser(username="au-admin", password="x-test-only", email="a@example.test")
+        self.client.force_login(admin, backend="django.contrib.auth.backends.ModelBackend")
+        page = self.client.get(reverse("messaging:automations"))
+        for text in ("Thank-you email (online sign-up)", "After-event email", "Account set-up reminders",
+                     "Stay-in-touch email (one time)", "Email news list (Mailchimp)", "Text news list (EZ Texting)",
+                     "Pay statement emails", "Automatic messages"):
+            self.assertContains(page, text)
+        self.assertContains(page, ">Automations<")
+        old = self.client.get("/messaging/connections/thank-you-email/?from=form", follow=True)
+        self.assertEqual(old.status_code, 200)
+        self.assertEqual(old.request["PATH_INFO"], "/settings/automations/thank-you-email/")
+
+    def test_staff_without_admin_cannot_open(self):
+        user = get_user_model().objects.create_user(username="au-staff", password="x-test-only", is_staff=True)
+        self.client.force_login(user, backend="django.contrib.auth.backends.ModelBackend")
+        self.assertEqual(self.client.get(reverse("messaging:automations")).status_code, 403)

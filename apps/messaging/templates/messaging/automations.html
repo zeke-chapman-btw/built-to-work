@@ -1,0 +1,13 @@
+{% extends 'shared/workspace_landing.html' %}{% block workspace_class %}ux-settings-page{% endblock %}{% block workspace_title %}Automations{% endblock %}{% block workspace_content %}<style>
+.au{max-width:900px}.au .lead{color:#52525b;margin:0 0 12px}.au .switch{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:14px 18px;margin:0 0 18px}
+.au h2{font-size:13px;font-weight:600;color:#5b6470;text-transform:uppercase;letter-spacing:.04em;margin:22px 0 8px}
+.au .item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;background:#fff;border:1px solid #e4e4e7;border-radius:12px;padding:14px 18px;margin:0 0 10px}
+.au .item strong{font-size:15px}.au .item p{margin:2px 0 0;color:#52525b;font-size:14px}.au .item small{color:#71717a;font-size:13px}
+.au .right{display:flex;gap:10px;align-items:center;justify-content:flex-end}.au .chip{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;background:#f4f4f5;white-space:nowrap}
+.au .chip.g{background:#dcfce7;color:#166534}.au .chip.y{background:#fef9c3;color:#854d0e}.au .chip.r{background:#fee2e2;color:#991b1b}
+@media(max-width:640px){.au .item{grid-template-columns:1fr}.au .right{justify-content:flex-start}}
+</style><div class="au">
+<p class="lead">Everything the app sends on its own: what it is, who gets it and whether it's on. The sign-ins for EZ Texting, email, Gmail and Mailchimp are in <a href="{% url 'messaging:connections' %}">Connections</a>.</p>
+<div class="switch"><span><strong>Automatic messages</strong><br><small>Master switch: while it's off, nothing below goes out (it waits).</small></span><span class="right"><span class="chip {% if sending_on %}g{% endif %}">{% if sending_on %}On{% else %}Off{% endif %}</span><a class="button secondary" href="{{ switch_url }}">Change</a></span></div>
+{% for label, items in groups %}<h2>{{ label }}</h2>{% for item in items %}<div class="item"><div><strong>{% if item.url %}<a href="{{ item.url }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}</strong><p>{{ item.what }}</p>{% if item.note %}<small>{{ item.note }}</small>{% endif %}</div><div class="right"><span class="chip {{ item.status.1 }}">{{ item.status.0 }}</span>{% if item.url %}<a class="button secondary" href="{{ item.url }}">{{ item.link_label }}</a>{% endif %}</div></div>{% endfor %}{% endfor %}
+</div>{% endblock %}

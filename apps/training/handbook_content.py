@@ -171,19 +171,21 @@ Admins and managers can see it with practice data: Settings → Portals."""),
 - **Training and this handbook:** Settings → Training. Edit guides, add videos, and edit handbook sections and who sees each one.
 - **Sign-in messages:** Settings → Sign-in messages, a pop-up shown on next sign-in, by account type.
 - **Email signatures:** each person sets theirs. The company logo is added automatically.
-- **Connections:** Stripe (billing), Mailchimp (marketing), email and text. Keys are entered on the app's Connections page, never shared in chat."""),
+- **Connections:** Stripe (billing), Mailchimp (marketing), email and text. Keys are entered on the app's Connections page, never shared in chat.
+- **Automations:** Settings → Automations has the thank-you, after-event and stay-in-touch emails, the news lists and other automatic messages."""),
 ]
 
 HANDBOOK += [
     dict(slug="automatic-emails", position=305, audiences=["admin"], title="Emails and texts people get from us",
          summary="Thank-you emails, account links, news lists and one-to-one messages.",
          guides=[],
-         body="""- **After an online sign-up:** the thank-you email goes right away, with their link to set up their account and our Facebook page. Turn it on and edit it in Settings → Connections → Thank-you email (also from the sign-up form page).
-- **After an event:** at 10 AM the next morning, everyone who checked in gets a thank-you email naming the event, with their account link. Settings → Connections → After-event email. It's never sent more than 3 days late.
+         body="""- **Where:** Settings → Automations lists everything the app sends on its own, whether it's on, and links to change it. App sign-ins stay in Settings → Connections.
+- **After an online sign-up:** the thank-you email goes right away, with their link to set up their account and our Facebook page. Edit it and turn it on in Settings → Automations → Thank-you email (also from the sign-up form page).
+- **After an event:** at 10 AM the next morning, everyone who checked in gets a thank-you email naming the event, with their account link. Settings → Automations → After-event email. It's never sent more than 3 days late.
 - **Account reminders:** if they haven't set up their account, a reminder goes on day 3 and day 7 after the link was sent.
 - **News by email:** people who said yes are kept in Mailchimp automatically. Write and send news emails in Mailchimp.
 - **News by text:** people who said yes are kept in the EZ Texting group "Built to Work news". Write and send the text in EZ Texting to that group.
-- **Stay-in-touch email:** a one-time email asking past participants if they want news. Settings → Connections → Stay-in-touch email. Each address is asked once; it can be sent again later to people added since.
+- **Stay-in-touch email:** a one-time email asking past participants if they want news. Settings → Automations → Stay-in-touch email. Each address is asked once; it can be sent again later to people added since.
 - **One-to-one texts and emails:** recruiters can always text or email someone from their page, whatever they chose about news. The only block is a phone that replied STOP, until it replies START."""),
 ]
 

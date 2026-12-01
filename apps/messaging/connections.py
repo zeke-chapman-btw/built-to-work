@@ -116,9 +116,7 @@ def _tiles(c):
             ("signature", "Company signature", "Added to automatic emails", _on(c["company_signature"], "Set", "Not set"), "pen", "slate"),
             ("statements", "Pay statement emails", "Uses automatic email · tells staff a statement is ready", _on(c["statement_notices"]["on"]), "receipt", "slate"),
             ("templates", "Message wording", "Saved texts and emails staff pick from", ("Edit", ""), "pen", "slate"),
-            ("signup-thanks", "Thank-you email", "Sent after someone finishes the online sign-up", _thanks_status(), "mail", "teal"),
-            ("event-thanks", "After-event email", "Morning after an event, to everyone who checked in", _thanks_status("event_thanks"), "mail", "teal"),
-            ("stay-in-touch", "Stay-in-touch email", "One-time email asking past participants about news", _stay_status(), "megaphone", "amber"),
+            ("automations", "Automations", "Thank-you, after-event and stay-in-touch emails, news lists", ("Open", ""), "bolt", "violet"),
         ]),
     ]
     out = []
@@ -127,9 +125,10 @@ def _tiles(c):
             {"key": key, "name": name, "purpose": purpose, "status": status, "icon": icon, "tone": tone,
              "url": {"stripe": reverse("billing:settings"), "templates": reverse("messaging:templates"),
                      "stay-in-touch": reverse("messaging:stay-in-touch-admin"),
+                     "automations": reverse("messaging:automations"),
                      "signup-thanks": reverse("messaging:signup-thanks-admin"),
                      "event-thanks": reverse("messaging:event-thanks-admin")}.get(key, f"#{key}"),
-             "page": key in ("stripe", "templates", "stay-in-touch", "signup-thanks", "event-thanks")}
+             "page": key in ("stripe", "templates", "stay-in-touch", "signup-thanks", "event-thanks", "automations")}
             for key, name, purpose, status, icon, tone in items]})
     return out
 
@@ -457,3 +456,65 @@ def _culture_index_summary():
             "results": CultureIndexResult.objects.count(),
             "recent": CultureIndexResult.objects.select_related("participant").order_by("-taken_at", "-pk")[:10],
             "matched": CultureIndexResult.objects.filter(participant__isnull=False).count()}
+
+
+@login_required(login_url="/admin/login/")
+@require_http_methods(["GET"])
+def automations(request):
+    """Everything that sends on its own, in one place. Sign-ins for the apps stay in Connections."""
+    _admin(request)
+    from . import event_thanks, signup_thanks, stay_in_touch, text_news
+    from .models import ConnectionSetting
+    since = store.automatic_sending_since()
+    conn = reverse("messaging:connections")
+    stay = stay_in_touch.config()
+    stay_stats = stay_in_touch.stats()
+    mc = _mailchimp_summary(ConnectionSetting.objects.filter(key="mailchimp").first())
+    tn = text_news.summary()
+    st, et = signup_thanks.stats(), event_thanks.stats()
+    statements = _statement_summary()
+
+    def row(name, what, status, url="", link_label="Open", note=""):
+        return {"name": name, "what": what, "status": status, "url": url, "link_label": link_label, "note": note}
+
+    groups = [
+        ("After someone signs up", [
+            row("Thank-you email (online sign-up)", "Right after someone finishes the online sign-up form: thanks, what's next, "
+                "their account set-up link and Facebook.", _on(signup_thanks.config().get("enabled")),
+                reverse("messaging:signup-thanks-admin"), note=f"{st['sent']} sent"),
+            row("Event ticket", "Right after someone signs up for a specific event, by email or text (their choice).",
+                ("Always on", "g"), note="Wording is part of each event's setup"),
+        ]),
+        ("After an event", [
+            row("After-event email", "10 AM the morning after an event, to everyone who checked in: thanks, the event's name, "
+                "their account set-up link and Facebook.", _on(event_thanks.config().get("enabled")),
+                reverse("messaging:event-thanks-admin"), note=f"{et['sent']} sent"),
+        ]),
+        ("Participant accounts", [
+            row("Account set-up reminders", "Day 3 and day 7 after their set-up link went out, if they haven't set up their account yet.",
+                ("Always on", "g")),
+        ]),
+        ("News lists", [
+            row("Stay-in-touch email (one time)", "Asks past participants if they want news by email, text, both or neither, "
+                "and offers their account.", {"draft": ("Not started", ""), "sending": ("Sending", "g"), "paused": ("Paused", "y"),
+                                              "done": ("Finished", "g")}.get(stay.get("state"), ("Not started", "")),
+                reverse("messaging:stay-in-touch-admin"),
+                note=f"{stay_stats['sent']} sent · {stay_stats['answered']} answered · {stay_stats['not_asked']} not asked yet"),
+            row("Email news list (Mailchimp)", "People who said yes to email news are kept in your Mailchimp audience; "
+                "unsubscribes come back here. Write and send news emails in Mailchimp.", mc["status"],
+                conn + "#mailchimp", "Mailchimp settings", note=f"{mc['opted_in']} said yes · {mc['in_mailchimp']} in Mailchimp"),
+            row("Text news list (EZ Texting)", "People who said yes to texts are kept in the EZ Texting group "
+                "“Built to Work news”; STOP takes them out. Write and send bulk texts in EZ Texting.",
+                ("Problem", "r") if tn["errors"] or tn["last_error"] else ("On", "g"),
+                conn + "#texting", "Texting settings", note=f"{tn['yes']} said yes · {tn['in_group']} in the group"),
+        ]),
+        ("Staff", [
+            row("Pay statement emails", "Tells staff when a pay statement is ready.", _on(statements["on"]),
+                conn + "#statements", "Change"),
+            row("Reminders", "Alerts to staff about tasks, events, approvals and more.", ("See list", ""),
+                reverse("reminders:list"), "Open reminders"),
+        ]),
+    ]
+    return render(request, "messaging/automations.html", {
+        "page_title": "Settings", "groups": groups, "sending_on": bool(since), "since": since,
+        "switch_url": conn + "#sending"})

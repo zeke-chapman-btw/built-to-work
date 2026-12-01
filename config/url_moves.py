@@ -35,6 +35,7 @@ MOVES = (
     ("reports/", "events/reports/", (), False),
     ("workdays/compensation/", "settings/pay/", (), False),
     ("messaging/connections/", "settings/connections/", (), False),
+    ("messaging/automations/", "settings/automations/", (), False),
     ("messaging/texts/", "inbox/", (), False),
     ("messaging/signature/", "settings/signature/", (), False),
     ("messaging/templates/", "settings/message-templates/", (), False),
