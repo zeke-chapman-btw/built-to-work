@@ -129,6 +129,12 @@ def _rest(request):
             form, people, _ = discover(request.user, candidate, strict=True)
             return people.filter(pk__in=population.values("pk")).count() if form.is_valid() else "invalid"
         steps.append((f"score band {kind}", band))
+    return _run(steps)
+
+
+def _run(steps):
+    """Each step gets at most 8 seconds of database time, so a slow one is reported, never left running."""
+    from django.db import transaction
     lines, spent = [], 0.0
     for name, fn in steps:
         if spent > 20:
@@ -136,7 +142,11 @@ def _rest(request):
             break
         start = time.monotonic()
         try:
-            result = fn()
+            with transaction.atomic():
+                if connection.vendor == "postgresql":
+                    with connection.cursor() as cursor:
+                        cursor.execute("SET LOCAL statement_timeout = '8s'")
+                result = fn()
         except Exception as exc:
             result = f"error: {exc.__class__.__name__}: {str(exc)[:120]}"
         took = time.monotonic() - start
