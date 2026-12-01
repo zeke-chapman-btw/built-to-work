@@ -181,6 +181,8 @@ HANDBOOK += [
          guides=[],
          body="""- **Where:** Settings → Automations lists everything the app sends on its own, whether it's on, and links to change it. App sign-ins stay in Settings → Connections.
 - **After an online sign-up:** the thank-you email goes right away, with their link to set up their account and our Facebook page. Edit it and turn it on in Settings → Automations → Thank-you email (also from the sign-up form page).
+- **Didn't finish the online form:** about a day after someone stops partway (after giving their name and email), they get one email with a link back to where they left off. Settings → Automations → Finish-your-sign-up email.
+- **The day before an event:** everyone signed up gets a reminder with when, where and their ticket link, by email or text (the way they chose for their ticket). Settings → Automations → Event reminder the day before.
 - **After an event:** at 10 AM the next morning, everyone who checked in gets a thank-you email naming the event, with their account link. Settings → Automations → After-event email. It's never sent more than 3 days late.
 - **Account reminders:** if they haven't set up their account, a reminder goes on day 3 and day 7 after the link was sent.
 - **News by email:** people who said yes are kept in Mailchimp automatically. Write and send news emails in Mailchimp.

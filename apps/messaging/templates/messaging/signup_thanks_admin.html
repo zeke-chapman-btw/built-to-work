@@ -9,7 +9,7 @@
 <p class="lead">{{ about }}</p>
 <p class="lead">Sent so far: <strong>{{ stats.sent }}</strong>{% if stats.waiting %} · waiting: {{ stats.waiting }}{% endif %}{% if stats.failed %} · couldn't send: {{ stats.failed }}{% endif %}{% if stats.last %} · last one {{ stats.last.sent_at|date:'M j, g:i A' }}{% endif %}</p>
 {% if values.enabled and not sending_on %}<p class="warn">Automatic messages are off in Connections, so these are waiting.</p>{% endif %}</section>
-<section class="card"><h2>What it looks like</h2><p class="lead">{{ example_note }} Sent from noreply@ with the company signature.</p>
+<section class="card"><h2>What it looks like</h2><p class="lead">{{ example_note }}{% if preview_page %} <a href="{{ preview_page }}" target="_blank" rel="noopener">see the page</a>.{% endif %} Sent from noreply@ with the company signature.</p>
 <div class="mail" style="white-space:normal"><p class="subj">{{ preview_subject }}</p>{{ preview_html|safe }}{% if signature_html %}<div style="margin-top:14px;white-space:normal">{{ signature_html|safe }}</div>{% endif %}</div>
 <form method="post" class="bar">{% csrf_token %}<input type="hidden" name="action" value="test"><button class="button secondary" type="submit">Send me a test</button><span class="lead">Goes only to {{ request.user.email|default:'your email' }}.</span></form></section>
 <section class="card"><h2>Change it</h2><form method="post">{% csrf_token %}<input type="hidden" name="action" value="save">

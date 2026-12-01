@@ -403,3 +403,136 @@ def event_thanks_admin(request):
         "preview_html": signatures.body_html(body), "signature_html": signatures.company(),
         "sending_on": store.automatic_sending_enabled(), "back": "",
     })
+
+
+# ---- Finish your sign-up ----------------------------------------------------------------------------
+
+@require_http_methods(["GET", "POST"])
+def finish_signup(request, token):
+    from . import finish_signup as fs
+    session = fs.session_for_token(token)
+    if session is None:
+        response = render(request, "messaging/finish_signup_page.html", {"missing": True}, status=404)
+    elif request.method == "POST":
+        return redirect(fs.resume(request, session))
+    else:
+        answers = session.answers or {}
+        name = str(answers.get("preferred_name") or answers.get("first_name") or "").strip().title()
+        response = render(request, "messaging/finish_signup_page.html", {"name": name})
+    response["Cache-Control"] = "no-store"
+    response["X-Robots-Tag"] = "noindex"
+    return response
+
+
+def finish_signup_preview(request):
+    return render(request, "messaging/finish_signup_page.html", {"name": "Jordan", "preview": True})
+
+
+class FinishSignupForm(forms.Form):
+    enabled = forms.BooleanField(label="Send it to people who stop partway through the online sign-up", required=False)
+    subject = forms.CharField(label="Subject", max_length=150)
+    body = forms.CharField(label="Email", widget=forms.Textarea(attrs={"rows": 12}),
+                           help_text="{first_name} becomes their first name. Put [Finish my sign-up]({link}) where the button "
+                                     "link should go (it's added at the end if you leave it out).")
+
+
+@login_required(login_url="/admin/login/")
+@require_http_methods(["GET", "POST"])
+def finish_signup_admin(request):
+    from apps.participants.intake_lifecycle import require_admin
+    from . import finish_signup as fs, signatures, store
+    require_admin(request.user)
+    here = reverse("messaging:finish-signup-admin")
+    values = fs.config()
+    form = FinishSignupForm(initial={k: values[k] for k in ("enabled", "subject", "body")})
+    if request.method == "POST":
+        if request.POST.get("action") == "test":
+            address = (request.user.email or "").strip()
+            try:
+                if not address:
+                    raise RuntimeError("your staff account has no email address")
+                fs.send_test(address)
+                messages.success(request, f"Test sent to {address}.")
+            except Exception as exc:
+                messages.error(request, f"The test couldn't be sent: {exc}")
+            return redirect(here)
+        form = FinishSignupForm(request.POST)
+        if form.is_valid():
+            fs.save_config(request.user, **form.cleaned_data)
+            messages.success(request, "Saved. " + ("It goes out about a day after someone stops partway." if form.cleaned_data["enabled"]
+                                                   else "It's off, so nothing is sent."))
+            return redirect(here)
+    subject, body = fs.compose("Jordan", "https://app.builttoworkusa.com/messaging/finish-signup/…", values)
+    stats = fs.stats()
+    return render(request, "messaging/signup_thanks_admin.html", {
+        "heading": "Finish-your-sign-up email",
+        "about": "If someone starts the online sign-up form, fills in the first page (name and email) and stops, they get one "
+                 f"email about a day later with a link back to where they left off. Only one per sign-up, never more than 5 days "
+                 f"later, and not if they've since finished on another phone or computer. Event sign-ups are left out. "
+                 f"So far: {stats['resumed']} came back from it, {stats['finished']} finished.",
+        "example_note": "Example for someone named Jordan. The link opens this page:",
+        "preview_page": reverse("messaging:finish-signup-preview"),
+        "form": form, "values": values, "stats": stats, "preview_subject": subject, "preview_body": body,
+        "preview_html": signatures.body_html(body), "signature_html": signatures.company(),
+        "sending_on": store.automatic_sending_enabled(), "back": "",
+    })
+
+
+# ---- Event reminder the day before ------------------------------------------------------------------
+
+HOURS = [(h, (f"{h - 12 if h > 12 else h}:00 {'PM' if h >= 12 else 'AM'}")) for h in range(8, 20)]
+
+
+class EventReminderForm(forms.Form):
+    enabled = forms.BooleanField(label="Send it the day before each event", required=False)
+    hour = forms.TypedChoiceField(label="Time to send (the event's time zone)", choices=HOURS, coerce=int)
+    subject = forms.CharField(label="Email subject", max_length=150, help_text="{event} becomes the event's name.")
+    body = forms.CharField(label="Email", widget=forms.Textarea(attrs={"rows": 11}),
+                           help_text="{first_name}, {event}, {when} (like “Saturday, Dec 12 at 9:00 AM”), {where} (“ at Waycross, GA”) "
+                                     "and {ticket} (the “Open your ticket” link) are filled in.")
+    text = forms.CharField(label="Text message", widget=forms.Textarea(attrs={"rows": 3}), max_length=320,
+                           help_text="Sent to people who chose their ticket by text. Same fill-ins; {ticket} becomes “Your ticket: link”. "
+                                     "Keep “Reply STOP to opt out”.")
+
+
+@login_required(login_url="/admin/login/")
+@require_http_methods(["GET", "POST"])
+def event_reminder_admin(request):
+    from apps.participants.intake_lifecycle import require_admin
+    from . import event_reminder as er, signatures, store
+    require_admin(request.user)
+    here = reverse("messaging:event-reminder-admin")
+    values = er.config()
+    form = EventReminderForm(initial={k: values[k] for k in ("enabled", "hour", "subject", "body", "text")})
+    if request.method == "POST":
+        if request.POST.get("action") == "test":
+            address = (request.user.email or "").strip()
+            try:
+                if not address:
+                    raise RuntimeError("your staff account has no email address")
+                er.send_test(address)
+                messages.success(request, f"Test email sent to {address}.")
+            except Exception as exc:
+                messages.error(request, f"The test couldn't be sent: {exc}")
+            return redirect(here)
+        form = EventReminderForm(request.POST)
+        if form.is_valid():
+            er.save_config(request.user, **form.cleaned_data)
+            messages.success(request, "Saved. " + ("Reminders go out the day before each event." if form.cleaned_data["enabled"]
+                                                   else "It's off, so nothing is sent."))
+            return redirect(here)
+    subject, body, text = er.compose("Jordan", "Southeast Georgia Skills Challenge", "Saturday, Dec 12 at 9:00 AM",
+                                     " at Waycross, GA", "https://app.builttoworkusa.com/events/ticket/…", values)
+    stats = er.stats()
+    label = dict(HOURS).get(values["hour"], "4:00 PM")
+    return render(request, "messaging/signup_thanks_admin.html", {
+        "heading": "Event reminder the day before",
+        "about": f"The day before an event, at {label} (event's time zone), everyone signed up for it gets a reminder with "
+                 "when, where and their ticket link: by email if they chose their ticket by email, by text if they chose text. "
+                 "People who signed up in the last couple of hours, cancelled sign-ups, cancelled events and practice events "
+                 f"are left out. So far: {stats['sent']} emails and {stats['texts']} texts.",
+        "example_note": "Example for someone named Jordan. The text message reads: “" + text + "”.",
+        "form": form, "values": values, "stats": stats, "preview_subject": subject, "preview_body": body,
+        "preview_html": signatures.body_html(body), "signature_html": signatures.company(),
+        "sending_on": store.automatic_sending_enabled(), "back": "",
+    })

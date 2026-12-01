@@ -98,6 +98,16 @@ def _work():
         except Exception:
             log.exception("TEXT_NEWS_SYNC_FAILED")
         try:
+            from .finish_signup import run_pass as finish_signup_pass
+            finish_signup_pass()
+        except Exception:
+            log.exception("FINISH_SIGNUP_PASS_FAILED")
+        try:
+            from .event_reminder import run_pass as event_reminder_pass
+            event_reminder_pass()
+        except Exception:
+            log.exception("EVENT_REMINDER_PASS_FAILED")
+        try:
             from .event_thanks import run_pass as event_thanks_pass
             event_thanks_pass()
         except Exception:

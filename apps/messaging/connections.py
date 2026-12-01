@@ -463,7 +463,7 @@ def _culture_index_summary():
 def automations(request):
     """Everything that sends on its own, in one place. Sign-ins for the apps stay in Connections."""
     _admin(request)
-    from . import event_thanks, signup_thanks, stay_in_touch, text_news
+    from . import event_reminder, event_thanks, finish_signup, signup_thanks, stay_in_touch, text_news
     from .models import ConnectionSetting
     since = store.automatic_sending_since()
     conn = reverse("messaging:connections")
@@ -472,6 +472,7 @@ def automations(request):
     mc = _mailchimp_summary(ConnectionSetting.objects.filter(key="mailchimp").first())
     tn = text_news.summary()
     st, et = signup_thanks.stats(), event_thanks.stats()
+    fs, er = finish_signup.stats(), event_reminder.stats()
     statements = _statement_summary()
 
     def row(name, what, status, url="", link_label="Open", note=""):
@@ -482,8 +483,17 @@ def automations(request):
             row("Thank-you email (online sign-up)", "Right after someone finishes the online sign-up form: thanks, what's next, "
                 "their account set-up link and Facebook.", _on(signup_thanks.config().get("enabled")),
                 reverse("messaging:signup-thanks-admin"), note=f"{st['sent']} sent"),
+            row("Finish-your-sign-up email", "About a day after someone stops partway through the online sign-up form, "
+                "one email with a link back to where they left off.", _on(finish_signup.config().get("enabled")),
+                reverse("messaging:finish-signup-admin"),
+                note=f"{fs['sent']} sent · {fs['resumed']} came back · {fs['finished']} finished"),
             row("Event ticket", "Right after someone signs up for a specific event, by email or text (their choice).",
                 ("Always on", "g"), note="Wording is part of each event's setup"),
+        ]),
+        ("Before an event", [
+            row("Event reminder the day before", "The afternoon before an event, everyone signed up gets when, where and "
+                "their ticket link, by email or text (the way they chose for their ticket).", _on(event_reminder.config().get("enabled")),
+                reverse("messaging:event-reminder-admin"), note=f"{er['sent']} emails · {er['texts']} texts sent"),
         ]),
         ("After an event", [
             row("After-event email", "10 AM the morning after an event, to everyone who checked in: thanks, the event's name, "

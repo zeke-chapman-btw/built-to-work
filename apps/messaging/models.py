@@ -105,6 +105,8 @@ class ConnectionSetting(models.Model):
         SIGNUP_THANKS = "signup_thanks", "Thank-you email after online sign-up"
         TEXT_NEWS = "text_news", "Text news group (EZ Texting)"
         EVENT_THANKS = "event_thanks", "Thank-you email after an event"
+        FINISH_SIGNUP = "finish_signup", "Finish-your-sign-up email"
+        EVENT_REMINDER = "event_reminder", "Event reminder the day before"
 
     key = models.CharField(max_length=20, choices=Key.choices, unique=True)
     values = models.JSONField(default=dict, blank=True)
@@ -407,3 +409,44 @@ class EventThanks(models.Model):
 
     def __str__(self):
         return f"Event thank-you · {self.address}"
+
+
+
+class FinishSignupReminder(models.Model):
+    """One "finish your sign-up" email for an online sign-up that stopped partway."""
+
+    class Status(models.TextChoices):
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Couldn't send"
+        SKIPPED = "skipped", "Not sent"
+
+    session = models.OneToOneField("participants.IntakeSession", on_delete=models.CASCADE, related_name="+")
+    address = models.EmailField()
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.SENT)
+    detail = models.CharField(max_length=240, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resumed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ("-created_at",)
+
+
+class EventReminder(models.Model):
+    """The day-before reminder for one registration, by one channel."""
+
+    class Status(models.TextChoices):
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Couldn't send"
+        SKIPPED = "skipped", "Not sent"
+
+    registration = models.ForeignKey("events.EventRegistration", on_delete=models.CASCADE, related_name="+")
+    channel = models.CharField(max_length=5)  # email · sms
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.SENT)
+    detail = models.CharField(max_length=240, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ("-created_at",)
+        constraints = [models.UniqueConstraint(fields=("registration", "channel"), name="one_event_reminder_per_channel")]
