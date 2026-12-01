@@ -172,10 +172,5 @@ def speed_check(request):
     parts = _parts(request.user)
     if part not in parts:
         return HttpResponse("parts: " + ", ".join(parts), content_type="text/plain")
-    start = time.monotonic()
-    with CaptureQueriesContext(connection) as queries, identity_context():
-        parts[part]()
-    slow = sorted(queries.captured_queries, key=lambda q: -float(q.get("time") or 0))[:3]
-    lines = [f"{part}: {time.monotonic() - start:.2f}s, {len(queries.captured_queries)} queries"]
-    lines += [f"  {float(q.get('time') or 0):.2f}s  {q['sql'][:300]}" for q in slow]
-    return HttpResponse("\n".join(lines), content_type="text/plain")
+    with identity_context():
+        return _run([(part, lambda: parts[part]() and "done")])

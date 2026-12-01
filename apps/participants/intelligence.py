@@ -125,10 +125,19 @@ def build_intelligence(user, population, criteria, *, current_group=False):
         rows = []
         for title, lower, upper in bands:
             candidate = dict(segment_criteria(criteria, "assessment"), assessment=kind, score_min=lower, score_max=upper)
-            form, people, _ = discover(user, candidate, strict=True)
             if current_group:
-                people = people.filter(pk__in=population.values("pk"))
+                # Same rule as the directory's score filter, applied straight to this group. Running the full
+                # directory search inside the group made the database planner take minutes on real data.
+                records, field = assessment_queryset(kind)
+                if lower != "":
+                    records = records.filter(stored_score__gte=lower)
+                if upper != "":
+                    records = records.filter(stored_score__lte=upper)
+                count = population.order_by().filter(pk__in=canonical_records(records, field).values("_canonical_person")).count()
+                rows.append(dict(label=title, count=count, url=None))
+                continue
+            form, people, _ = discover(user, candidate, strict=True)
             rows.append(dict(label=title, count=people.count() if form.is_valid() else 0,
-                             url=None if current_group else directory + "?" + query_string(candidate)))
+                             url=directory + "?" + query_string(candidate)))
         charts.append(_chart(label, "score_" + kind, rows, "People with at least one accepted result in the band. Repeated results can place a person in several bands; score filters are replaced by the selected band."))
     return dict(metrics=metrics, charts=charts, assessment_rows=assessment_rows, metric_definitions=METRIC_DEFINITIONS)
