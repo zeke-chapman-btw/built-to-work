@@ -124,3 +124,7 @@
 .consent-copy ul ul{margin:.2em 0 .2em;list-style:circle}
 .consent-copy li{margin:.2em 0}
 .consent-copy strong{font-weight:700}
+/* Inside the Built to Work website: no second logo bar, line up with the site's content, height follows the form */
+html.reg-embedded .reg-shell{min-height:0!important;max-width:880px}
+html.reg-embedded .reg-header{display:none!important}
+html.reg-embedded .reg-main{padding-top:8px}
