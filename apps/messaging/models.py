@@ -103,6 +103,7 @@ class ConnectionSetting(models.Model):
         CULTURE_INDEX = "cultureindex", "Culture Index"
         STAY_IN_TOUCH = "stay_in_touch", "Stay-in-touch email"
         SIGNUP_THANKS = "signup_thanks", "Thank-you email after online sign-up"
+        TEXT_NEWS = "text_news", "Text news group (EZ Texting)"
 
     key = models.CharField(max_length=20, choices=Key.choices, unique=True)
     values = models.JSONField(default=dict, blank=True)
@@ -161,6 +162,9 @@ class MarketingConsent(models.Model):
     texts = models.BooleanField(default=False)
     texts_changed_at = models.DateTimeField(null=True, blank=True)
     texts_wording = models.TextField(blank=True)
+    texts_needs_sync = models.BooleanField(default=False, db_index=True)
+    texts_synced_phone = models.CharField(max_length=15, blank=True)  # in the EZ Texting news group under this number
+    texts_sync_error = models.CharField(max_length=240, blank=True)
 
     class Meta:
         default_permissions = ()

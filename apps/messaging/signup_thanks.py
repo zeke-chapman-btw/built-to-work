@@ -21,14 +21,20 @@ DEFAULT_BODY = (
     "Thanks for signing up with Built to Work! We've got your information.\n\n"
     "Here's what happens next: our team looks at your interests and experience, and we'll reach out "
     "when we have job openings, training or events that fit you.\n\n"
-    "In the meantime, you can see where we'll be next at builttoworkusa.com.\n\n"
+    "In the meantime, follow us on [Facebook](https://www.facebook.com/BuiltToWorkUSA/) to see where we'll be next.\n\n"
     "Talk soon,\nThe Built to Work team"
 )
+
+
+OLD_DEFAULT_LINE = "In the meantime, you can see where we'll be next at builttoworkusa.com."
+NEW_DEFAULT_LINE = "In the meantime, follow us on [Facebook](https://www.facebook.com/BuiltToWorkUSA/) to see where we'll be next."
 
 
 def config():
     row = ConnectionSetting.objects.filter(key=KEY).first()
     values = dict(row.values or {}) if row else {}
+    if OLD_DEFAULT_LINE in values.get("body", ""):  # saved before the Facebook link was added
+        values["body"] = values["body"].replace(OLD_DEFAULT_LINE, NEW_DEFAULT_LINE)
     values.setdefault("subject", DEFAULT_SUBJECT)
     values.setdefault("body", DEFAULT_BODY)
     values.setdefault("enabled", False)

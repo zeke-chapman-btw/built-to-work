@@ -69,6 +69,7 @@ def connections(request):
                   "people": GmailConnection.objects.select_related("user").order_by("user__first_name", "user__username")},
         "history": history,
         "mailchimp": _mailchimp_summary(rows.get("mailchimp")),
+        "text_news": _text_news_summary(),
         "replies": _replies_summary(rows.get("replies")),
         "email_replies": _email_replies_summary(),
         "company_signature": _company_signature(),
@@ -129,6 +130,11 @@ def _tiles(c):
              "page": key in ("stripe", "templates", "stay-in-touch", "signup-thanks")}
             for key, name, purpose, status, icon, tone in items]})
     return out
+
+
+def _text_news_summary():
+    from .text_news import summary
+    return summary()
 
 
 def _thanks_status():

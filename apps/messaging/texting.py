@@ -148,6 +148,8 @@ def receive(payload):
     word = re.sub(r"[^A-Z]", "", body.upper())
     if data.get("optOut") or word in STOP_WORDS:
         TextOptOut.objects.get_or_create(phone=phone, defaults={"note": "Replied STOP"})
+        from .text_news import mark_stop
+        mark_stop(phone)
     elif word in START_WORDS and TextOptOut.objects.filter(phone=phone).exists():
         TextOptOut.objects.filter(phone=phone).delete()
     owner = route(phone)

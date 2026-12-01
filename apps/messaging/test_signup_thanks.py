@@ -54,3 +54,18 @@ class SignupThanksPageTests(TestCase):
         self.client.post(url, {"action": "save", "enabled": "on", "subject": "Thanks!", "body": "Hi {first_name}"})
         self.assertTrue(st.config()["enabled"])
         self.assertEqual(st.compose("ann")[1], "Hi Ann")
+
+
+class FacebookLinkTests(TestCase):
+    def test_link_is_clickable_in_html_and_spelled_out_in_text(self):
+        from . import signatures
+        _subject, body = st.compose("ann")
+        message = signatures.build("s", body, "noreply@example.test", ["a@example.test"])
+        html = message.alternatives[0][0]
+        self.assertIn('<a href="https://www.facebook.com/BuiltToWorkUSA/"', html)
+        self.assertIn(">Facebook</a>", html)
+        self.assertIn("Facebook (https://www.facebook.com/BuiltToWorkUSA/)", message.body)
+
+    def test_old_saved_wording_gets_the_link(self):
+        st.save_config(None, body="Hi\n\nIn the meantime, you can see where we'll be next at builttoworkusa.com.")
+        self.assertIn("[Facebook](", st.config()["body"])

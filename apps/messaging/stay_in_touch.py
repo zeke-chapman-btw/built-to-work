@@ -236,7 +236,7 @@ def record_answer(ask, *, wants_email, wants_texts):
         if row.texts != wants_texts or wants_texts:
             row.texts, row.texts_changed_at = wants_texts, now
             row.texts_wording = TEXT_MARKETING_WORDING if wants_texts else row.texts_wording
-            row.needs_sync = True
-            row.save(update_fields=["texts", "texts_changed_at", "texts_wording", "needs_sync"])
+            row.needs_sync = row.texts_needs_sync = True
+            row.save(update_fields=["texts", "texts_changed_at", "texts_wording", "needs_sync", "texts_needs_sync"])
     ask.answered_at, ask.wants_email, ask.wants_texts = now, wants_email, wants_texts
     ask.save(update_fields=["answered_at", "wants_email", "wants_texts"])

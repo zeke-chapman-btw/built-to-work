@@ -39,5 +39,6 @@ def apply_choice(session_id):
         row.texts = True
         row.texts_changed_at = parse_datetime(texts.get("at") or "") or timezone.now()
         row.texts_wording = texts.get("wording") or TEXT_MARKETING_WORDING
-        row.save(update_fields=["texts", "texts_changed_at", "texts_wording"])
+        row.texts_needs_sync = True
+        row.save(update_fields=["texts", "texts_changed_at", "texts_wording", "texts_needs_sync"])
     return row

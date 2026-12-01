@@ -310,7 +310,8 @@ class SignupThanksForm(forms.Form):
     enabled = forms.BooleanField(label="Send it after every online sign-up", required=False)
     subject = forms.CharField(label="Subject", max_length=150)
     body = forms.CharField(label="Email", widget=forms.Textarea(attrs={"rows": 12}),
-                           help_text="{first_name} becomes their first name. The company signature is added underneath.")
+                           help_text="{first_name} becomes their first name. For a link, put the words in [ ] and the web address in ( ) "
+                                     "right after, like [Facebook](https://www.facebook.com/BuiltToWorkUSA/). The company signature is added underneath.")
 
 
 @login_required(login_url="/admin/login/")
@@ -342,6 +343,7 @@ def signup_thanks_admin(request):
     subject, body = st.compose("Jordan", values)
     return render(request, "messaging/signup_thanks_admin.html", {
         "form": form, "values": values, "stats": st.stats(), "preview_subject": subject, "preview_body": body,
+        "preview_html": signatures.body_html(body),
         "signature_html": signatures.company(), "sending_on": store.automatic_sending_enabled(),
         "back": "form" if request.GET.get("from") == "form" else "",
     })

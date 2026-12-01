@@ -93,6 +93,11 @@ def _work():
         except Exception:
             log.exception("CULTURE_INDEX_SYNC_FAILED")
         try:
+            from .text_news import sync_pending as text_news_sync
+            text_news_sync()
+        except Exception:
+            log.exception("TEXT_NEWS_SYNC_FAILED")
+        try:
             from .signup_thanks import run_pass as signup_thanks_pass
             signup_thanks_pass()
         except Exception:

@@ -88,6 +88,8 @@ def settings_context(request):
         selected = 'training'
     elif path.startswith('/settings/sign-in-messages/'):
         selected = 'sign-in-messages'
+    elif path.startswith(reverse('insights:rules')):
+        selected = 'insights'
     elif path.startswith('/settings/expense-categories/'):
         selected = 'advanced'
     else:

@@ -167,15 +167,28 @@ def public_images(html):
     return PRIVATE_IMAGE.sub(lambda m: LOGO_TAG(), html or "")
 
 
+LINK = re.compile(r"\[([^\]\n]{1,80})\]\((https?://[^\s)<>\"]+)\)")
+
+
+def body_html(body):
+    """Email text as HTML. [Facebook](https://...) becomes a clickable "Facebook"."""
+    return LINK.sub(r'<a href="\2" style="color:#b4152f;font-weight:600">\1</a>', str(linebreaks(escape(body.rstrip()))))
+
+
+def body_text(body):
+    """The plain-text copy shows the web address after the link text."""
+    return LINK.sub(r"\1 (\2)", body)
+
+
 def build(subject, body, sender, to, *, signature_html="", **kwargs):
-    """A plain-text email, plus a formatted copy with the signature when there is one."""
+    """A plain-text email, plus a formatted copy (with the signature and any links) when needed."""
     signature_html = public_images(signature_html)
-    text = body
+    text = body_text(body)
     if signature_html:
-        text = f"{body.rstrip()}\n\n-- \n{plain_text(signature_html)}"
+        text = f"{text.rstrip()}\n\n-- \n{plain_text(signature_html)}"
     message = EmailMultiAlternatives(subject, text, sender, to, **kwargs)
-    if signature_html:
+    if signature_html or LINK.search(body):
         message.attach_alternative(
             '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222">'
-            f'{linebreaks(escape(body.rstrip()))}<br><div>{signature_html}</div></div>', "text/html")
+            f'{body_html(body)}' + (f'<br><div>{signature_html}</div>' if signature_html else '') + '</div>', "text/html")
     return message
