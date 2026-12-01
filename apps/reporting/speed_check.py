@@ -29,6 +29,36 @@ def _parts(actor):
     }
 
 
+FACETS = [("channel", "event"), ("state", "ga"), ("employment", "seeking"), ("experience", "1_4"), ("interest", "welding"),
+          ("acquisition_month", "2026-02"), ("completeness", "complete"), ("completeness", "partial"), ("qualification", "1"),
+          ("verification", "verified"), ("verification", "none"), ("document", "present"), ("document", "none"),
+          ("participation", "registered"), ("participation", "activity"), ("participation", "none"),
+          ("assessment", "simulator"), ("assessment", "quiz")]
+
+
+def _facets(request):
+    """Time one participant-chart group count at a time (stops after ~20 seconds)."""
+    from apps.participants.discovery import discover, segment_criteria
+    lines, spent = [], 0.0
+    only = request.GET.get("facet")
+    for dimension, bucket in FACETS:
+        if only and dimension != only:
+            continue
+        if spent > 20:
+            lines.append(f"stopped before {dimension}")
+            break
+        start = time.monotonic()
+        try:
+            form, people, _ = discover(request.user, segment_criteria({}, dimension, bucket), strict=True)
+            n = people.count() if form.is_valid() else "invalid"
+        except Exception as exc:
+            n = f"error: {exc.__class__.__name__}"
+        took = time.monotonic() - start
+        spent += took
+        lines.append(f"{dimension}={bucket}: {took:.2f}s ({n})")
+    return HttpResponse("\n".join(lines), content_type="text/plain")
+
+
 @login_required
 @require_GET
 def speed_check(request):
@@ -36,6 +66,9 @@ def speed_check(request):
         raise PermissionDenied
     from apps.participants.identity import identity_context
     part = request.GET.get("part", "")
+    if part == "facets":
+        with identity_context():
+            return _facets(request)
     parts = _parts(request.user)
     if part not in parts:
         return HttpResponse("parts: " + ", ".join(parts), content_type="text/plain")
