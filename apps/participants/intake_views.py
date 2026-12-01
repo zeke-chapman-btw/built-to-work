@@ -181,6 +181,7 @@ def wizard(request, session_id):
                 complete_session(session_id=session.pk, actor=request.user)
                 from apps.messaging.intake import apply_choice
                 apply_choice(session.pk)
+                _invite_after_choice(session.pk)
                 try:
                     from apps.messaging.signup_thanks import queue as queue_thanks
                     queue_thanks(session.pk)
@@ -203,6 +204,20 @@ def wizard(request, session_id):
         "marketing_checked": bool((session.context or {}).get("marketing_email", {}).get("opt_in")),
         "text_marketing_wording": _text_wording(),
         "texts_checked": bool((session.context or {}).get("marketing_texts", {}).get("opt_in"))})
+
+
+def _invite_after_choice(session_id):
+    """The portal invitation needs their news choice, which is saved just after the sign-up completes."""
+    from .intake_models import IntakeSession
+    from .portal_accounts import queue_invitation
+    session = IntakeSession.objects.select_related("submission__participant").filter(pk=session_id).first()
+    person = getattr(getattr(session, "submission", None), "participant", None)
+    if session is None or person is None or session.channel == "trailer":
+        return
+    try:
+        queue_invitation(person)
+    except Exception:  # an invitation problem never blocks finishing the sign-up
+        logging.getLogger(__name__).exception("PORTAL_INVITE_AFTER_CHOICE_FAILED")
 
 
 def _text_wording():
