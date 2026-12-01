@@ -91,3 +91,10 @@ class StayInTouchTests(TestCase):
         page = self.client.get(reverse("messaging:stay-in-touch-admin"))
         self.assertContains(page, "Not started: nothing has been sent")
         self.assertContains(page, "Hi Jordan")
+
+    def test_second_round_only_asks_new_people(self):
+        sit.start(self.admin, 10)
+        sit.save_config(self.admin, state="done")
+        Participant.objects.create(first_name="SYNTHETIC", last_name="New", contact_email="new@example.test")
+        self.client.post(reverse("messaging:stay-in-touch-admin"), {"action": "start", "confirm": "yes"})
+        self.assertEqual(set(StayInTouchAsk.objects.values_list("address", flat=True)), {"ann@example.test", "new@example.test"})

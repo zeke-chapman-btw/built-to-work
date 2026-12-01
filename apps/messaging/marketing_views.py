@@ -232,7 +232,7 @@ def stay_in_touch_admin(request):
                 except Exception as exc:
                     messages.error(request, f"The test couldn't be sent: {exc}")
             return redirect(here)
-        elif action == "start" and values["state"] == "draft":
+        elif action == "start" and values["state"] in ("draft", "done"):
             if request.POST.get("confirm") != "yes":
                 messages.error(request, "Tick the box to confirm before starting.")
             else:
