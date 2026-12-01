@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, HttpResponseNotFound
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods, require_POST
@@ -193,3 +193,104 @@ def bounce_clear(request, participant_id):
     clear(participant.contact_email, user)
     messages.success(request, "Automatic emails to this address will be sent again.")
     return redirect(reverse("participants:staff-profile", args=[participant.pk]))
+
+
+# ---- Stay-in-touch email ------------------------------------------------------------------------
+
+class StayInTouchForm(forms.Form):
+    subject = forms.CharField(label="Subject", max_length=150)
+    body = forms.CharField(label="Email", widget=forms.Textarea(attrs={"rows": 14}),
+                           help_text="{first_name} becomes their first name. {link} becomes their personal link. "
+                                     "Our address and why they're getting it are added at the bottom automatically.")
+    per_day = forms.IntegerField(label="Send at most this many per day", min_value=1, max_value=2000)
+
+
+@login_required(login_url="/admin/login/")
+@require_http_methods(["GET", "POST"])
+def stay_in_touch_admin(request):
+    from . import stay_in_touch as sit
+    _admin(request)
+    here = reverse("messaging:stay-in-touch-admin")
+    values = sit.config()
+    form = StayInTouchForm(initial={k: values[k] for k in ("subject", "body", "per_day")})
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if action == "save":
+            form = StayInTouchForm(request.POST)
+            if form.is_valid():
+                sit.save_config(request.user, **form.cleaned_data)
+                messages.success(request, "Saved. Nothing has been sent.")
+                return redirect(here)
+        elif action == "test":
+            address = (request.user.email or "").strip()
+            if not address:
+                messages.error(request, "Your staff account has no email address to send the test to.")
+            else:
+                try:
+                    sit.send_test(address, base=request.build_absolute_uri("/"))
+                    messages.success(request, f"Test sent to {address}. Only you got it.")
+                except Exception as exc:
+                    messages.error(request, f"The test couldn't be sent: {exc}")
+            return redirect(here)
+        elif action == "start" and values["state"] == "draft":
+            if request.POST.get("confirm") != "yes":
+                messages.error(request, "Tick the box to confirm before starting.")
+            else:
+                count = sit.start(request.user, values["per_day"])
+                messages.success(request, f"Started. {count} emails are queued and will go out up to {values['per_day']} a day.")
+            return redirect(here)
+        elif action == "pause" and values["state"] == "sending":
+            sit.pause(request.user)
+            messages.success(request, "Paused. No more emails will go out until you resume.")
+            return redirect(here)
+        elif action == "resume" and values["state"] == "paused":
+            sit.resume(request.user)
+            messages.success(request, "Resumed.")
+            return redirect(here)
+    subject, body = sit.compose("Jordan", "https://app.builttoworkusa.com/messaging/stay-in-touch/…", values)
+    from . import store
+    return render(request, "messaging/stay_in_touch_admin.html", {
+        "form": form, "values": values, "stats": sit.stats(), "preview_subject": subject, "preview_body": body,
+        "sending_on": store.automatic_sending_enabled(), "email_ready": bool(store.email_settings().get("source")),
+        "back": reverse("messaging:connections") + "#stay-in-touch",
+    })
+
+
+def _stay_page(request, ask, *, preview=False):
+    from . import stay_in_touch as sit
+    from .models import TEXT_MARKETING_WORDING
+    saved = False
+    if request.method == "POST" and not preview:
+        choice = request.POST.get("choice")
+        wants_email = choice != "none" and request.POST.get("email") == "yes"
+        wants_texts = choice != "none" and request.POST.get("texts") == "yes"
+        sit.record_answer(ask, wants_email=wants_email, wants_texts=wants_texts)
+        saved = True
+    elif request.method == "POST":
+        saved = True
+    person = ask.participant if ask else None
+    return render(request, "messaging/stay_in_touch_page.html", {
+        "name": ((person.preferred_name or person.first_name) if person else "there").strip().title(),
+        "ask": ask, "saved": saved, "preview": preview, "has_phone": preview or bool(ask and Participant.objects.filter(contact_email__iexact=ask.address).exclude(contact_phone="").exists()),
+        "email_wording": MARKETING_WORDING, "text_wording": TEXT_MARKETING_WORDING,
+        "answer": {"email": request.POST.get("email") == "yes" and request.POST.get("choice") != "none",
+                   "texts": request.POST.get("texts") == "yes" and request.POST.get("choice") != "none"} if saved else None,
+    })
+
+
+@require_http_methods(["GET", "POST"])
+def stay_in_touch(request, token):
+    from . import stay_in_touch as sit
+    ask = sit.ask_for(token)
+    if ask is None:
+        return render(request, "messaging/stay_in_touch_page.html", {"expired": True}, status=404)
+    response = _stay_page(request, ask)
+    response["Cache-Control"] = "no-store"
+    response["X-Robots-Tag"] = "noindex"
+    return response
+
+
+@require_http_methods(["GET", "POST"])
+def stay_in_touch_preview(request):
+    """What people see from the email link. Saves nothing."""
+    return _stay_page(request, None, preview=True)

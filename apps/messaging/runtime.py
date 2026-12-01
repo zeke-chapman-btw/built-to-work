@@ -93,6 +93,11 @@ def _work():
         except Exception:
             log.exception("CULTURE_INDEX_SYNC_FAILED")
         try:
+            from .stay_in_touch import run_pass as stay_in_touch_pass
+            stay_in_touch_pass()
+        except Exception:
+            log.exception("STAY_IN_TOUCH_PASS_FAILED")
+        try:
             run_bounces()
         except Exception:
             log.exception("BOUNCE_CHECK_ERROR")

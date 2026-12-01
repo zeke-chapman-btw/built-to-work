@@ -128,3 +128,15 @@
 html.reg-embedded .reg-shell{min-height:0!important;max-width:880px}
 html.reg-embedded .reg-header{display:none!important}
 html.reg-embedded .reg-main{padding-top:8px}
+html.reg-embedded .reg-main{padding-bottom:12px}
+@media(min-width:700px){
+html.reg-embedded .intake-page{font-size:17px}
+html.reg-embedded .intake-page .field label{font-size:17px}
+html.reg-embedded .intake-page .field input,html.reg-embedded .intake-page .field select,html.reg-embedded .intake-page .field textarea{font-size:18px;min-height:52px;padding:12px 14px}
+html.reg-embedded .intake-page .field .muted{font-size:15px}
+html.reg-embedded .intake-page h1{font-size:40px}
+html.reg-embedded .intake-page h2{font-size:30px}
+html.reg-embedded .intake-page .intake-step-count{font-size:15px}
+html.reg-embedded .intake-page .button{font-size:25px;min-height:52px;padding:12px 26px}
+html.reg-embedded .intake-page .field div label,html.reg-embedded .intake-page .field ul label{font-size:17px}
+}

@@ -101,6 +101,7 @@ class ConnectionSetting(models.Model):
         SIGNATURE = "signature", "Company email signature"
         STATEMENT_NOTICES = "statement_notices", "Pay statement emails"
         CULTURE_INDEX = "cultureindex", "Culture Index"
+        STAY_IN_TOUCH = "stay_in_touch", "Stay-in-touch email"
 
     key = models.CharField(max_length=20, choices=Key.choices, unique=True)
     values = models.JSONField(default=dict, blank=True)
@@ -140,6 +141,7 @@ class MarketingConsent(models.Model):
         STAFF = "staff", "Staff"
         PORTAL = "portal", "Participant portal"
         MAILCHIMP = "mailchimp", "Mailchimp"
+        EMAIL_ASK = "email_ask", "Stay-in-touch email"
 
     participant = models.OneToOneField("participants.Participant", on_delete=models.CASCADE, related_name="marketing_consent")
     status = models.CharField(max_length=14, choices=Status.choices, default=Status.OFF)
@@ -154,12 +156,47 @@ class MarketingConsent(models.Model):
     synced_email = models.EmailField(blank=True)
     synced_at = models.DateTimeField(null=True, blank=True)
     sync_error = models.CharField(max_length=240, blank=True)
+    # Marketing texts are agreed to separately from email.
+    texts = models.BooleanField(default=False)
+    texts_changed_at = models.DateTimeField(null=True, blank=True)
+    texts_wording = models.TextField(blank=True)
 
     class Meta:
         default_permissions = ()
 
     def __str__(self):
         return f"{self.participant} · {self.get_status_display()}"
+
+
+TEXT_MARKETING_WORDING = ("Send me job openings, training and event news from Built to Work by text. "
+                          "Message frequency varies. Message and data rates may apply. Reply STOP to opt out.")
+
+
+class StayInTouchAsk(models.Model):
+    """One "do you want to hear from us?" email to an address, and the answer if they gave one."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Waiting to send"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Couldn't send"
+        SKIPPED = "skipped", "Skipped"
+
+    address = models.EmailField(unique=True)
+    participant = models.ForeignKey("participants.Participant", on_delete=models.CASCADE, related_name="+")
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.QUEUED, db_index=True)
+    detail = models.CharField(max_length=240, blank=True)
+    queued_at = models.DateTimeField(auto_now_add=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    answered_at = models.DateTimeField(null=True, blank=True)
+    wants_email = models.BooleanField(null=True)
+    wants_texts = models.BooleanField(null=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ("queued_at", "pk")
+
+    def __str__(self):
+        return f"Stay-in-touch · {self.address}"
 
 
 class TextMessage(models.Model):
