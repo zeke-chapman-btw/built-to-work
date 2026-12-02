@@ -153,6 +153,8 @@ body.internal-app.has-participant-workspace.has-participants-pass3.has-participa
 
 /* Profile v2: one-page participant profile (header chips, summary strip, two columns). */
 .has-crm-ux-profile .pv-id-badge { display:inline-flex; align-items:center; margin:4px 0 2px; padding:0 8px; border:1px solid #d5d9de; border-radius:999px; background:#f6f7f8; font:500 12px/1.7 var(--font); color:#555; }
+.has-crm-ux-profile .pv-id-badge.pv-assigned { margin-left:6px; border-color:#c9d8ef; background:#eef3fb; color:#1f4f8f; }
+.has-crm-ux-profile .pv-id-badge.pv-assigned.is-mine { border-color:#c4e2cd; background:#e8f5ec; color:#1d6b37; }
 .has-crm-ux-profile .pv-id-copy { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border:0; background:none; color:var(--muted); cursor:pointer; border-radius:4px; }
 .has-crm-ux-profile .pv-id-copy:hover { color:var(--ink); background:#f1f3f5; }
 .has-crm-ux-profile .pv-id-copy:focus-visible { outline:2px solid var(--btw-focus-color); outline-offset:1px; }

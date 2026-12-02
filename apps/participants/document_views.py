@@ -41,7 +41,14 @@ def _safe_upload_name(upload, content_type):
 
 
 def _mark_staff_verified(document, user):
-    """Files staff upload themselves are trusted, so they start out verified."""
+    """Files staff upload themselves are trusted, so they start out verified.
+
+    Exception: a recruiter uploading for a person assigned to them (an intern, for
+    example) leaves the file for a manager to confirm, since confirmed results are paid.
+    """
+    from .assignment_access import via_assignment
+    if via_assignment(user, 'participants.manage_participant_documents'):
+        return
     from django.utils import timezone
     from .verification_models import ParticipantVerificationRecord
     ParticipantVerificationRecord.objects.create(

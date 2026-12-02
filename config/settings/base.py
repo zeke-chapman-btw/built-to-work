@@ -74,6 +74,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "apps.security.middleware.TwoStepMiddleware",
     "apps.reporting.usage.UsageMiddleware",
+    "apps.participants.assignment_access.AssignmentScopeMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -163,6 +164,7 @@ AUTHENTICATION_BACKENDS = [
     "apps.customers.auth.CustomerAuthenticationBackend",
     "apps.participants.auth.ParticipantAuthenticationBackend",
     "django.contrib.auth.backends.ModelBackend",
+    "apps.participants.assignment_access.AssignedPeopleBackend",
 ]
 
 # The local capture API is disabled until a private LAN helper token is configured.

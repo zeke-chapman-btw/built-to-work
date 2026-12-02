@@ -695,6 +695,8 @@ body.internal-app #main-content .pl-person-text small,body.internal-app #main-co
 body.internal-app #main-content .pl-certs{display:flex;flex-wrap:wrap;gap:4px}
 body.internal-app #main-content .pl-chip{display:inline-block;padding:2px 8px;border-radius:999px;background:#f0f0f0;font-size:12px;color:#333}
 body.internal-app #main-content .pl-chip.is-none{color:#888}
+body.internal-app #main-content .pl-chip.pl-assigned{display:inline-block;width:max-content;margin-top:3px;background:#eef3fb;color:#1f4f8f}
+body.internal-app #main-content .pl-chip.pl-assigned.is-mine{background:#e8f5ec;color:#1d6b37}
 body.internal-app #main-content .pl-more{font-size:12px;color:#777}
 body.internal-app #main-content .pl-last{display:flex;flex-direction:column}
 body.internal-app #main-content .pl-none{color:#b3141f;font-weight:500}

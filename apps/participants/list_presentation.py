@@ -54,7 +54,12 @@ def decorate_rows(user, rows):
     from .workspace_models import ParticipantAcquisition
     acquisitions = {a.participant_id: a for a in ParticipantAcquisition.objects.select_related("event").filter(
         participant_id__in=[p.pk for p in rows])} if rows else {}
+    from .assignments import current_map, staff_name
+    assigned = current_map([p.pk for p in rows]) if rows else {}
     for person in rows:
+        row = assigned.get(person.pk)
+        person.list_assigned_to = staff_name(row.assigned_to) if row else ""
+        person.list_assigned_mine = bool(row and row.assigned_to_id == user.pk)
         if person.pk in acquisitions:
             person._state.fields_cache["acquisition"] = acquisitions[person.pk]  # one query for the page, not one per row
         person.list_initials = initials(person)
