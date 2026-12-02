@@ -148,3 +148,51 @@ class UsageAreaDay(models.Model):
     class Meta:
         constraints=[models.UniqueConstraint(fields=["user","day","area"],name="usage_area_day_unique")]
         indexes=[models.Index(fields=["audience","day"],name="usage_day_aud_day")]
+
+
+RESULT_KINDS=[("culture_index","Culture Index completed"),("resume","Resume uploaded"),("certification","Certification confirmed")]
+
+
+class ResultPayRate(models.Model):
+    """What one confirmed result pays (recruiters/interns paid on results). Blank = not set yet."""
+    kind=models.CharField(max_length=20,choices=RESULT_KINDS,unique=True)
+    amount=models.DecimalField(max_digits=8,decimal_places=2,null=True,blank=True)
+    updated_by=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.SET_NULL,related_name="+")
+    updated_at=models.DateTimeField(auto_now=True)
+    class Meta:
+        default_permissions=()
+        constraints=[models.CheckConstraint(condition=Q(amount__isnull=True)|Q(amount__gte=0),name="reporting_result_rate_positive")]
+
+
+class ResultsPayApproval(UUIDModel,TimestampedModel):
+    """A manager's approval of one staff member's results for one Monday–Sunday week."""
+    staff=models.ForeignKey("staffing.StaffProfile",on_delete=models.PROTECT,related_name="results_pay_approvals")
+    week_start=models.DateField()
+    approved_by=models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.PROTECT,related_name="+")
+    approved_at=models.DateTimeField()
+    removed=models.JSONField(default=list,blank=True,help_text="Result keys the approver took out (not paid).")
+    is_active=models.BooleanField(default=True)
+    undone_by=models.ForeignKey(settings.AUTH_USER_MODEL,null=True,blank=True,on_delete=models.PROTECT,related_name="+")
+    undone_at=models.DateTimeField(null=True,blank=True)
+    class Meta:
+        default_permissions=()
+        constraints=[models.UniqueConstraint(fields=["staff","week_start"],condition=Q(is_active=True),name="reporting_one_results_approval_week"),
+                     models.CheckConstraint(condition=IsMonday("week_start"),name="reporting_results_week_monday")]
+
+
+class ResultsPayLine(UUIDModel):
+    """One paid result inside an approval. A result is paid at most once (key is unique while active)."""
+    approval=models.ForeignKey(ResultsPayApproval,on_delete=models.CASCADE,related_name="lines")
+    staff=models.ForeignKey("staffing.StaffProfile",on_delete=models.PROTECT,related_name="+")
+    kind=models.CharField(max_length=20,choices=RESULT_KINDS)
+    key=models.CharField(max_length=80)
+    participant=models.ForeignKey("participants.Participant",on_delete=models.PROTECT,related_name="+")
+    occurred_at=models.DateTimeField()
+    occurred_on=models.DateField(db_index=True)
+    amount=models.DecimalField(max_digits=8,decimal_places=2)
+    is_active=models.BooleanField(default=True)
+    updated_at=models.DateTimeField(auto_now=True)
+    class Meta:
+        default_permissions=()
+        constraints=[models.UniqueConstraint(fields=["key"],condition=Q(is_active=True),name="reporting_result_paid_once"),
+                     models.CheckConstraint(condition=Q(amount__gte=0),name="reporting_result_line_positive")]

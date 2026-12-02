@@ -114,7 +114,7 @@ def results_between(start, end):
     senders = _survey_senders([pid for pid, _ in firsts])
     for pid, at in firsts:
         before = [s for s in senders.get(pid, []) if s["occurred_at"] <= at]
-        found.append(dict(kind="culture_index", participant_id=canonical_id(pid), at=at,
+        found.append(dict(kind="culture_index", key=f"culture_index:{canonical_id(pid)}", participant_id=canonical_id(pid), at=at,
                           staff_id=before[-1]["created_by_id"] if before else None))
 
     # Resume: first resume file per person, whoever uploaded it.
@@ -136,20 +136,21 @@ def results_between(start, end):
             # A plain file confirmation only counts when it is a certification-type file.
             continue
         if at and start <= at < end:
-            certs.append((canonical_id(row["participant_id"]), at))
+            certs.append((canonical_id(row["participant_id"]), at, f"q{row['qualification_id']}"))
     doc_certs = (ParticipantVerificationRecord.objects.filter(status="verified", qualification__isnull=True,
                                                                 document__category__slug__in=("certification", "certifications", "license", "licenses"))
                  .values("participant_id", "document_id").annotate(first=Min("reviewed_at"), made=Min("created_at")))
     for row in doc_certs:
         at = row["first"] or row["made"]
         if at and start <= at < end:
-            certs.append((canonical_id(row["participant_id"]), at))
+            certs.append((canonical_id(row["participant_id"]), at, f"d{row['document_id']}"))
 
-    holders = _holders([pid for pid, _ in resumes + certs])
+    holders = _holders([pid for pid, _ in resumes] + [pid for pid, _, _ in certs])
     for pid, at in resumes:
-        found.append(dict(kind="resume", participant_id=pid, at=at, staff_id=holder_at(holders.get(pid, []), at)))
-    for pid, at in certs:
-        found.append(dict(kind="certification", participant_id=pid, at=at, staff_id=holder_at(holders.get(pid, []), at)))
+        found.append(dict(kind="resume", key=f"resume:{pid}", participant_id=pid, at=at, staff_id=holder_at(holders.get(pid, []), at)))
+    for pid, at, which in certs:
+        found.append(dict(kind="certification", key=f"certification:{pid}:{which}", participant_id=pid, at=at,
+                          staff_id=holder_at(holders.get(pid, []), at)))
     return sorted(found, key=lambda r: r["at"])
 
 

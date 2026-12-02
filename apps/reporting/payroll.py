@@ -51,6 +51,16 @@ def compile_data(starts_on):
             round_trip_miles=str(t.round_trip_miles) if t.round_trip_miles is not None else None,rate_per_mile=str(t.rate_amount) if t.rate_amount is not None else None,rate_id=str(t.rate_id or ""))
     for a in adjustments.iterator():
         row("adjustment",a,a.occurred_on,**{("incentives" if a.kind=="incentive" else "adjustments"):str(a.amount)},source_status="Recorded authorized adjustment",reason=a.reason,reference=a.reference)
+    # Results pay (recruiters/interns): approved results become incentive lines, one per result.
+    from .models import ResultsPayLine,RESULT_KINDS
+    labels=dict(RESULT_KINDS)
+    for line in ResultsPayLine.objects.filter(occurred_on__range=(starts_on,starts_on+timedelta(days=6)),is_active=True,approval__is_active=True).select_related("staff").order_by("occurred_on","staff_id","pk"):
+        entry={"source_key":"result:"+str(line.pk),"source_kind":"result","source_id":str(line.pk),"source_updated_at":line.updated_at.isoformat(),
+            "staff_id":str(line.staff_id),"contractor":str(line.staff),"event_id":"","event":"Results pay","occurred_on":line.occurred_on.isoformat(),
+            "base":"0.00","per_diem":"0.00","mileage":"0.00","incentives":str(line.amount),"adjustments":"0.00",
+            "source_status":"Approved result","reason":labels.get(line.kind,line.kind),"reference":"Participant "+str(line.participant_id)}
+        entry["total"]=str(line.amount)
+        rows.append(entry)
     keys=[r["source_key"] for r in rows]
     if len(keys)!=len(set(keys)):raise ValidationError("Duplicate compensation source detected.")
     totals={k:(str(sum((Decimal(r[k]) for r in rows),ZERO)) if all(r[k] is not None for r in rows) else None) for k in ("base","per_diem","mileage","incentives","adjustments","total")}

@@ -1,0 +1,35 @@
+{% extends 'shared/workspace_landing.html' %}{% load static ui_patterns %}
+{% block workspace_body_class %}has-event-resource-context has-operations-context has-participant-workspace has-corrective-p2 has-participants-pass3{% endblock %}
+{% block workspace_class %}people-explorer people-workspace event-workspace-stack operations-design btw-ui btw-section-surface{% endblock %}
+{% block workspace_id %}results-approval{% endblock %}
+{% block extra_head %}{{ block.super }}{% include 'internal/ui/design_workspace_assets.html' %}<link rel="stylesheet" href="{% static 'internal/css/participant_workspace.css' %}?v=person-directory-8">{% include 'internal/ui/corrective_p2_assets.html' %}<link rel="stylesheet" href="{% static 'participants/my_calls.css' %}?v=2">{% endblock %}
+{% block workspace_actions %}<a class="button secondary" href="{{ scorecard_url }}">Scorecard</a><a class="button secondary" data-record-editor href="{% url 'participants:results-rates' %}?return_to={{ request.get_full_path|urlencode }}">Pay rates</a>{% endblock %}
+{% block workspace_filters %}{% include 'crm/directory_sections.html' %}{% endblock %}
+{% block workspace_content %}
+<section class="mc-head">
+  <div><h2>Results pay · {{ staff_label }}</h2><p class="hv2-muted">Week of {{ monday|date:'M j' }} – {{ sunday|date:'M j, Y' }}. Untick anything that doesn't hold up (for example, the wrong file). Approved results are added to that week's payroll as pay lines.</p></div>
+  <div class="mc-week"><form method="get" class="mc-picker"><label for="ra-staff">Show</label><select id="ra-staff" name="staff" onchange="this.form.submit()">{% for s in staff_picker %}<option value="{{ s.id }}"{% if s.selected %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select><input type="hidden" name="week" value="{{ monday|date:'Y-m-d' }}"></form><a class="button secondary" href="{{ prev_url }}">← Earlier week</a>{% if next_url %}<a class="button secondary" href="{{ next_url }}">Later week →</a>{% endif %}</div>
+</section>
+<div class="btw-metrics mc-metrics">{% for label, amount in rates %}{% if amount is None %}{% ui_metric label 'Not set' 'Set it under Pay rates' %}{% else %}{% ui_metric label amount 'per result' %}{% endif %}{% endfor %}</div>
+<form method="post" class="card">{% csrf_token %}
+  <h2 class="mc-card-title">{% if approval %}Approved by {{ approval.approved_by.get_full_name|default:approval.approved_by.username }} on {{ approval.approved_at|date:'M j, g:i A' }}{% else %}Results to approve{% endif %}</h2>
+  {% if rows %}<div class="btw-table-wrap"><table class="btw-table" data-record-table><thead><tr><th scope="col">Pay</th><th scope="col">When</th><th scope="col">Person</th><th scope="col">Result</th><th scope="col">Rate</th></tr></thead><tbody>
+  {% for r in rows %}<tr>
+    <td>{% if r.paid_elsewhere %}<span class="pl-chip">Already paid</span>{% elif approval %}{% if r.paid_here %}{% ui_badge 'Paid' 'success' %}{% else %}<span class="pl-chip is-none">Taken out</span>{% endif %}{% else %}<label class="mc-keep"><input type="checkbox" checked data-keep value="{{ r.key }}"> Pay</label>{% endif %}</td>
+    <td>{{ r.at|date:'D M j · g:i A' }}</td>
+    <td>{% if r.person %}<a href="{% url 'participants:staff-profile' r.person.pk %}">{{ r.person }}</a>{% else %}<span class="pv-unset">—</span>{% endif %}</td>
+    <td>{{ r.label }}</td>
+    <td>{% if r.rate is None %}<span class="pv-unset">Not set</span>{% else %}${{ r.rate }}{% endif %}</td>
+  </tr>{% endfor %}</tbody></table></div>
+  {% else %}<div class="btw-empty-state"><strong>No results this week</strong><p>Results show here once Culture Index surveys are finished, resumes uploaded or certifications confirmed for people assigned to {{ staff_label }}.</p></div>{% endif %}
+  <div class="btw-form-actions mc-approve">
+    {% if approval %}<span>Total approved: <strong>${{ total|default:'0' }}</strong></span><button class="button secondary" name="action" value="undo" type="submit">Undo approval</button>
+    {% elif not week_done %}<span class="hv2-muted">This week isn't over yet. Approve it from the Monday after.</span>
+    {% elif missing_rate %}<span class="hv2-muted">Set the pay rates before approving.</span>
+    {% elif rows %}<span>Total if all are paid: <strong>${{ total }}</strong></span><button class="button button-primary" name="action" value="approve" type="submit">Approve week</button>{% endif %}
+  </div>
+  <div data-removed></div>
+</form>
+<script>(()=>{const f=document.querySelector('#results-approval form.card');if(!f)return;const box=f.querySelector('[data-removed]');f.addEventListener('submit',()=>{box.innerHTML='';f.querySelectorAll('[data-keep]').forEach(c=>{if(!c.checked){const i=document.createElement('input');i.type='hidden';i.name='remove';i.value=c.value;box.appendChild(i)}})})})();</script>
+{% include 'internal/ui/event_editor_assets.html' %}
+{% endblock %}

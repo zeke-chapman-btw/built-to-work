@@ -185,3 +185,88 @@ def scorecard(request):
         prev_url=base + "week=" + (monday - timedelta(days=7)).isoformat(),
         next_url=base + "week=" + (monday + timedelta(days=7)).isoformat() if monday + timedelta(days=7) <= timezone.localdate() else "",
         my_calls_url=reverse("participants:my-calls") + (f"?staff={staff.pk}" if staff.pk != request.user.pk else ""), **panel))
+
+
+# ---- results pay (step 4) --------------------------------------------------
+
+class RatesForm(forms.Form):
+    def __init__(self, *args, current=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        for key, label in calling.RESULTS:
+            self.fields[key] = forms.DecimalField(label=label + " ($)", required=False, min_value=0, max_digits=8, decimal_places=2,
+                                                  initial=(current or {}).get(key), help_text="Blank = not set yet.")
+
+
+@workspace
+@require_http_methods(["GET", "POST"])
+def results_rates(request):
+    from apps.reporting import results_pay
+    if not manager(request.user):
+        raise PermissionDenied
+    back = request.GET.get("return_to") or request.POST.get("return_to") or reverse("participants:results-approval")
+    if not back.startswith("/"):
+        back = reverse("participants:results-approval")
+    form = RatesForm(request.POST or None, current=results_pay.rates())
+    if request.method == "POST" and form.is_valid():
+        results_pay.set_rates(actor=request.user, values={k: form.cleaned_data.get(k) for k, _ in calling.RESULTS})
+        messages.success(request, "Pay rates saved.")
+        return people_saved(request, back)
+    ctx = context(request, form=form, page_title="Results pay rates", save_label="Save rates", back=back, editor_return_label="approval",
+                  form_description="What each confirmed result pays. Applies to weeks approved from now on.",
+                  fields_template="participants/assignment_fields.html", full_page_editor=request.headers.get("X-BTW-Editor") != "1")
+    return editor_response(request, template="participants/compact_form.html", panel="internal/ui/record_form_panel.html", context=ctx)
+
+
+@workspace
+@require_http_methods(["GET", "POST"])
+def results_approval(request):
+    """Jason's weekly review: one staff member's results for a finished week → approve (minus any he takes out)."""
+    from apps.reporting import results_pay
+    if not manager(request.user):
+        raise PermissionDenied
+    staff = _staff_for(request) if request.GET.get("staff") else None
+    picker = _staff_picker(request, staff or request.user)
+    if staff is None or staff.pk == request.user.pk:
+        recruiters = [u for u in assignments.assignable_staff() if "recruiter" in roles_for(u) and not (roles_for(u) & {"manager", "administrator"})]
+        staff = recruiters[0] if recruiters else request.user
+        picker = _staff_picker(request, staff)
+    today = timezone.localdate()
+    try:
+        monday = date.fromisoformat(request.GET.get("week", ""))
+    except ValueError:
+        monday = today - timedelta(days=today.weekday() + 7)  # last full week
+    monday -= timedelta(days=monday.weekday())
+    url = reverse("participants:results-approval") + f"?staff={staff.pk}&week={monday.isoformat()}"
+    if request.method == "POST":
+        try:
+            if request.POST.get("action") == "undo":
+                approval = results_pay.current_approval(staff, monday)
+                if approval:
+                    results_pay.undo_week(actor=request.user, approval=approval)
+                    messages.success(request, "Approval undone. Nothing from this week will be paid until it's approved again.")
+            else:
+                approval = results_pay.approve_week(actor=request.user, user=staff, monday=monday, removed_keys=request.POST.getlist("remove"))
+                messages.success(request, f"Approved {approval.lines.count()} result(s). They'll be on the {monday:%b %-d} payroll week.")
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+        from django.shortcuts import redirect
+        return redirect(url)
+    rows = results_pay.week_results(staff, monday)
+    amounts = results_pay.rates()
+    from .models import Participant
+    people = {p.pk: p for p in Participant.objects.filter(pk__in={r["participant_id"] for r in rows})}
+    for row in rows:
+        row["person"] = people.get(row["participant_id"])
+        row["label"] = calling.RESULT_LABELS[row["kind"]]
+        row["rate"] = amounts.get(row["kind"])
+    approval = results_pay.current_approval(staff, monday)
+    payable = [r for r in rows if not r["paid_elsewhere"] and (r["paid_here"] if approval else True)]
+    total = sum((r["rate"] or 0) for r in payable if not r["removed"]) if all(r["rate"] is not None for r in payable) else None
+    week_done = monday + timedelta(days=6) < today
+    return render(request, "participants/results_approval.html", context(request, page_title="Participants", active_participant_tab="directory",
+        staff=staff, staff_label=assignments.staff_name(staff), staff_picker=picker, monday=monday, sunday=monday + timedelta(days=6),
+        rows=rows, rates=[(label, f"${amounts[key]}" if amounts.get(key) is not None else None) for key, label in calling.RESULTS], approval=approval, total=total,
+        missing_rate=any(r["rate"] is None for r in payable), week_done=week_done,
+        prev_url=reverse("participants:results-approval") + f"?staff={staff.pk}&week={(monday - timedelta(days=7)).isoformat()}",
+        next_url=(reverse("participants:results-approval") + f"?staff={staff.pk}&week={(monday + timedelta(days=7)).isoformat()}") if monday + timedelta(days=7) <= today else "",
+        scorecard_url=reverse("participants:scorecard") + f"?staff={staff.pk}&week={monday.isoformat()}", **calls_tabs(request)))
