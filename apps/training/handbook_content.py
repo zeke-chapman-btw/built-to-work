@@ -58,6 +58,57 @@ This handbook shows you the parts for your role. Step-by-step click-throughs are
 
 **Notifications:** the "New participant" reminder tells chosen staff when someone new comes in. It can be limited, for example to certain events, trades or areas."""),
 
+    dict(slug="participant-journey", position=105, audiences=ALL, title="A participant's journey",
+         summary="From finding us to signing up, the emails they get, their account and staying in touch.",
+         guides=[],
+         body="""[[diagram:participant-journey]]
+Pink boxes are sent automatically. Each one is listed, with its on/off switch and wording, in Settings → Automations.
+
+### 1. How they find us
+- **Online:** the sign-up form on the website (often from a Facebook or Google ad). If they came from an ad, the app records which one, so Insights can show where people come from.
+- **At an event:** they scan the QR code at the trailer and fill in the form on their phone. Some sign up ahead of time from the event's own sign-up page.
+
+### 2. The sign-up form (5 pages)
+1. **Personal information:** name, date of birth, email, phone, city, state.
+2. **Consent:** the terms they agree to (required), plus two optional boxes: job and event news **by email** and **by text**.
+3. **Education and employment.**
+4. **Trade interests and experience.**
+5. **Career preferences.**
+Answers save as they go. When they finish, they become a participant in the app (or are matched to their existing record).
+
+### 3. If they stop partway
+- **Online, after page 1:** about a day later they get the **finish-your-sign-up email**, just once. Its "Continue my sign-up" link takes them back to where they left off, on any phone or computer, and works one time.
+- **If they still don't finish:** nothing more is sent. They aren't a participant yet, and they don't count in reports.
+- **Event sign-ups:** they don't get this email. Staff at the trailer can help them finish on the spot.
+
+### 4. Right after they finish
+- **Online:** the **thank-you email**: what happens next, their link to set up their account, and our Facebook page.
+- **For an event:** their **ticket** right away, by email or text (whichever they picked). If they signed up ahead, they get an **event reminder** the day before at 4 PM with when, where and their ticket link.
+- **Possible duplicate:** if they look like someone already in the app, the record waits for staff review ("Sign-ups to review" on Home), and their account link waits until it's sorted out.
+
+### 5. At and after the event
+- **Check-in:** their check-in and station results go on their record.
+- **After-event email:** at 10 AM the next morning, everyone who checked in gets a thank-you naming the event, with their account link and our Facebook page.
+- **Didn't show up:** people who signed up but didn't check in don't get the after-event email.
+
+### 6. Their account (the portal)
+- **The set-up link:** comes in the thank-you or after-event email and works for 30 days. They choose a password and they're in.
+- **Reminders:** if they haven't set it up, a fresh link goes out on day 3 and day 7.
+- **Lost or expired link:** they can ask for a new one on the sign-in page, or staff can re-send it from the person's page.
+- **What they can do:** see upcoming events and sign up, see posted jobs and say they're interested, and keep their profile, work history and documents up to date.
+
+### 7. Staying in touch
+- **News by email:** people who ticked the box are added to Mailchimp automatically. Unsubscribes come back to the app.
+- **News by text:** people who ticked the box are added to the EZ Texting group "Built to Work news". Replying STOP takes them out.
+- **Changing their mind:** they can turn email news on or off in their account, unsubscribe from any news email, or reply STOP to a text. Staff can change email news on their page (with a note on how they agreed).
+- **One-to-one:** recruiters can always text or email someone from their page, whatever they chose about news. The only exception is a phone that replied STOP, which can't get any text until it replies START.
+- **People from before December 2026:** the one-time stay-in-touch email asks them about news and gives them their account link.
+
+### 8. What staff see
+- **Participants:** the person, how they found us (event or online, and which ad), their answers and consent.
+- **Their page:** recruiting status, messages sent and received, and their news choices.
+- **Insights:** they count toward new participants and qualified leads, event versus online, and cost per lead."""),
+
     dict(slug="working-with-participants", position=110, audiences=RECRUITING, title="Working with participants",
          summary="Finding people, keeping in touch, and keeping their record complete.",
          guides=["read-a-profile", "log-a-touchpoint", "text-or-email-someone", "work-your-inbox", "follow-ups", "upload-a-document"],

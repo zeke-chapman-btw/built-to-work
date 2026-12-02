@@ -5,6 +5,8 @@ from django.utils.safestring import mark_safe
 
 _BOLD = re.compile(r"\*\*(.+?)\*\*")
 _NUM = re.compile(r"^(\d+)\.\s+(.*)$")
+_DIAGRAM = re.compile(r"^\[\[diagram:([a-z0-9-]{1,60})\]\]$")
+DIAGRAMS = {"participant-journey"}  # fixed pictures in templates/training/diagrams/
 
 
 def _inline(text):
@@ -47,6 +49,10 @@ def render(body):
                 stack.append((tag, indent))
             continue
         close_lists()
+        diagram = _DIAGRAM.match(line)
+        if diagram and diagram.group(1) in DIAGRAMS:
+            from django.template.loader import render_to_string
+            close_para(); out.append(render_to_string(f"training/diagrams/{diagram.group(1)}.html")); continue
         if line.startswith("### "):
             close_para(); out.append("<h4>" + _inline(line[4:]) + "</h4>")
         else:

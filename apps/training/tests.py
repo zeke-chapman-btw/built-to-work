@@ -312,3 +312,18 @@ class PageHelpLinkTests(TestCase):
         AskForHelpTests.participant_login(self)
         page = self.client.get(reverse("participants:portal-jobs"))
         self.assertContains(page, reverse("participants:portal-help-guide", args=["participant-jobs"]))
+
+
+class ParticipantJourneyTests(TestCase):
+    def test_section_renders_with_diagram(self):
+        from apps.training.handbook import render
+        from apps.training.handbook_content import HANDBOOK
+        section = next(d for d in HANDBOOK if d["slug"] == "participant-journey")
+        html = str(render(section["body"]))
+        self.assertIn("<svg", html)
+        self.assertIn("Finish-your-sign-up email", html)
+        self.assertNotIn("[[diagram", html)
+
+    def test_unknown_diagram_name_stays_plain_text(self):
+        from apps.training.handbook import render
+        self.assertNotIn("<svg", str(render("[[diagram:nope]]")))
