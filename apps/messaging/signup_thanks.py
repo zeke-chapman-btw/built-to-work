@@ -90,6 +90,12 @@ def _send(address, subject, body):
     return message.send(fail_silently=False) == 1
 
 
+def _safe(body):
+    """The touchpoint keeps the wording, not personal set-up links."""
+    import re
+    return re.sub(r"\]\((https?://[^)]*/(welcome|finish-signup|stay-in-touch|ticket)/[^)]*)\)", "](link)", body)
+
+
 def send_test(address):
     from django.urls import reverse
     from apps.participants.portal_accounts import portal_base_url
@@ -143,6 +149,9 @@ def run_pass(limit=25):
                 ok, row.detail = False, type(exc).__name__
             if ok and url:
                 link_sent(person, "thank-you email")
+            if ok:
+                from apps.crm.services import log_automatic_email
+                log_automatic_email(person, kind="Thank-you email", subject=subject, body=_safe(body), key=f"signup-thanks-{row.pk}")
             row.status = SignupThanks.Status.SENT if ok else SignupThanks.Status.FAILED
             row.sent_at = timezone.now() if ok else None
             row.save(update_fields=["status", "sent_at", "detail"])

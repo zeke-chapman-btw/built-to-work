@@ -93,6 +93,11 @@ def _work():
         except Exception:
             log.exception("CULTURE_INDEX_SYNC_FAILED")
         try:
+            from .mailchimp_activity import run as mailchimp_activity
+            mailchimp_activity()
+        except Exception:
+            log.exception("MAILCHIMP_ACTIVITY_FAILED")
+        try:
             from .text_news import sync_pending as text_news_sync
             text_news_sync()
         except Exception:

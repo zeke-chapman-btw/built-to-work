@@ -32,6 +32,9 @@ def current_preferences(participant):
     travel_state = IntakeFieldState.objects.filter(participant=participant, destination='travel_willingness').first()
     employment = classified('employment_classification', 'employment_status')
     words = ' '.join(str(employment['value']).casefold().split())
+    if words in ('not recorded', 'unknown', ''):
+        from apps.participants.intake_derived import situation_text
+        words = ' '.join(situation_text(participant).casefold().split()) or words
     if words in ('not recorded', 'unknown', '', 'other'):
         working = ''
     elif 'student' in words:

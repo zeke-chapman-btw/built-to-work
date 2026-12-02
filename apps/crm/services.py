@@ -380,3 +380,62 @@ def record_app_message(*, actor, participant_id=None, activity_type, summary, no
         record_revision(row, actor, "created", (f"Sent from the app through {provider}" if direction == "outbound"
                         else f"Received through {provider}") + "; recorded automatically.")
         return row
+
+
+def automatic_actor():
+    """The account automatic records are filed under. It can't sign in."""
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    user, created = User.objects.get_or_create(username="btw-automatic", defaults={
+        "first_name": "Automatic", "is_active": False, "is_staff": False})
+    if created:
+        user.set_unusable_password()
+        user.save(update_fields=["password"])
+    return user
+
+
+def record_automatic(*, participant_id, activity_type, summary, notes, provider, reference, operation_id,
+                     direction="outbound", occurred_at=None, outcome=""):
+    """Log something the app (or a connected service) sent on its own, like a thank-you email or a Mailchimp
+    news email. Filed under the "Automatic" account; same operation_id updates the one line instead of adding more."""
+    actor = automatic_actor()
+    existing = Interaction.objects.filter(operation_id=operation_id).first()
+    if existing:
+        changed = []
+        for field, value in (("summary", (summary or "Message")[:240]), ("notes", (notes or "")[:6000]), ("outcome", (outcome or "")[:240])):
+            if getattr(existing, field) != value:
+                setattr(existing, field, value)
+                changed.append(field)
+        if changed:
+            existing.revision += 1
+            existing.save(update_fields=changed + ["revision", "updated_at"])
+            record_revision(existing, actor, "updated", f"Updated automatically from {provider}.")
+        return existing
+    fingerprint = digest({"audience": "btw", "participant": str(participant_id), "provider": provider, "reference": reference})
+    row = Interaction(audience="btw", created_by=actor, operation_id=operation_id, payload_fingerprint=fingerprint,
+                      source="provider", provider=provider[:80], external_reference=reference[:240], delivery_status="sent",
+                      participant_id=participant_id, activity_type=activity_type, direction=direction,
+                      summary=(summary or "Message")[:240], notes=(notes or "")[:6000], outcome=(outcome or "")[:240],
+                      occurred_at=occurred_at or timezone.now())
+    row.full_clean()
+    row.save()
+    record_revision(row, actor, "created", f"Sent automatically ({provider}); recorded automatically.")
+    return row
+
+
+def log_automatic_email(participant, *, kind, subject, body, key, channel="email"):
+    """Best-effort: an automatic message never fails because its history line couldn't be written."""
+    import logging
+    import uuid as uuid_lib
+    if participant is None:
+        return None
+    import re
+    # Never keep personal links (account set-up, tickets, finish links) in history.
+    body = re.sub(r"https?://\S*/(welcome|finish-signup|stay-in-touch|ticket|activate)/\S*", "(their personal link)", body or "")
+    try:
+        return record_automatic(participant_id=participant.pk, activity_type="sms" if channel == "sms" else "email",
+                                summary=f"{kind}: {subject}"[:240] if subject else kind, notes=body, provider="automatic",
+                                reference=f"auto:{key}", operation_id=uuid_lib.uuid5(uuid_lib.NAMESPACE_URL, f"btw-auto-{key}"))
+    except Exception:
+        logging.getLogger(__name__).exception("AUTOMATIC_TOUCHPOINT_FAILED")
+        return None

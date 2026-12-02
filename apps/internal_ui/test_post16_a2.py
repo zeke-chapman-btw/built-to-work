@@ -55,13 +55,14 @@ class Post16A2Tests(EmployerFixtures, TestCase):
 
     def test_concurrent_classification_and_legacy_profile_edits_fail_before_writes(self):
         initial = initial_preferences(self.person)
+        before = self.career.employment_interest
         self.career.skills_interests = 'SYNTHETIC concurrent skill update'
         self.career.save()
         with self.assertRaisesMessage(ValidationError, 'profile changed'):
             self.save(data={'fingerprint': initial['fingerprint']})
         self.assertFalse(RecruitingProfile.objects.filter(participant=self.person).exists())
         self.career.refresh_from_db()
-        self.assertNotEqual(self.career.employment_interest, 'open')
+        self.assertEqual(self.career.employment_interest, before)  # the refused save wrote nothing
         self.save()
         with self.assertRaises(ValidationError):
             self.save(revision=0)

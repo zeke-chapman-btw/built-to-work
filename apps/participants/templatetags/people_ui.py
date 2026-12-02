@@ -231,3 +231,18 @@ def can_remove_people(user):
     """Admins and managers can archive, restore and delete participants."""
     from apps.accounts.roles import manager
     return bool(manager(user))
+
+
+@register.filter
+def people_joined(person):
+    """When they first came to us: the sign-up time if we have it, else the event's date, else when the record was added."""
+    try:
+        acquisition = person.acquisition
+    except Exception:
+        acquisition = None
+    if acquisition is not None:
+        if acquisition.acquired_at:
+            return acquisition.acquired_at
+        if acquisition.event_id and acquisition.event and acquisition.event.start_at:
+            return acquisition.event.start_at
+    return person.created_at

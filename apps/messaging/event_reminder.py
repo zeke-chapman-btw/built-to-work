@@ -144,6 +144,11 @@ def run_pass(limit=40):
                 except Exception as exc:
                     log.warning("EVENT_REMINDER_FAILED %s", type(exc).__name__)
                     ok, row.detail = False, str(exc)[:240] if isinstance(exc, ValueError) else type(exc).__name__
+                if ok:
+                    from apps.crm.services import log_automatic_email
+                    from .signup_thanks import _safe
+                    log_automatic_email(person, kind="Event reminder", subject=subject if channel == "email" else event.name,
+                                        body=_safe(body) if channel == "email" else text, key=f"event-reminder-{row.pk}", channel=channel)
                 row.status = EventReminder.Status.SENT if ok else EventReminder.Status.FAILED
                 row.save(update_fields=["status", "detail"])
                 sent += int(ok)

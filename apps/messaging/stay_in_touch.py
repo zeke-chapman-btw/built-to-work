@@ -214,6 +214,10 @@ def run_pass():
             except Exception as exc:  # mail server errors vary; mark it and move on
                 log.warning("STAY_IN_TOUCH_FAILED %s", type(exc).__name__)
                 ok, ask.detail = False, type(exc).__name__
+            if ok:
+                from apps.crm.services import log_automatic_email
+                log_automatic_email(person, kind="Stay-in-touch email", subject=subject,
+                                    body=body.replace(url, "(their personal link)"), key=f"stay-{ask.pk}")
             ask.status = StayInTouchAsk.Status.SENT if ok else StayInTouchAsk.Status.FAILED
             ask.sent_at = timezone.now() if ok else None
             ask.save(update_fields=["status", "sent_at", "detail"])

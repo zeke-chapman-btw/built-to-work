@@ -301,6 +301,10 @@ def deliver_invitation(delivery_id, *, base_url=None):
     PortalDelivery.objects.filter(pk=delivery.pk).update(status=status, completed_at=timezone.now(),
         detail='' if status == 'sent' else 'Test backend accepted only; no live delivery')
     _audit('invitation_delivery_' + status, invitation)
+    from apps.crm.services import log_automatic_email
+    log_automatic_email(invitation.participant, kind="Account set-up email" + ("" if delivery.slot == "initial" else " (reminder)"),
+                        subject="Set up your Built to Work account",
+                        body="Link to set up their Built to Work account (the link itself isn't kept here).", key=f"portal-{delivery.pk}")
     return status
 
 

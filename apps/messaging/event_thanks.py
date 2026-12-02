@@ -123,6 +123,10 @@ def run_pass(limit=25):
                 ok, row.detail = False, type(exc).__name__
             if ok and url:
                 link_sent(person, "after-event email")
+            if ok:
+                from apps.crm.services import log_automatic_email
+                from .signup_thanks import _safe
+                log_automatic_email(person, kind="After-event email", subject=subject, body=_safe(body), key=f"event-thanks-{row.pk}")
             row.status = EventThanks.Status.SENT if ok else EventThanks.Status.FAILED
             row.sent_at = timezone.now() if ok else None
             row.save(update_fields=["status", "sent_at", "detail"])

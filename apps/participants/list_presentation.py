@@ -51,7 +51,12 @@ def decorate_rows(user, rows):
     show_contact = can_notes(user)
     certs = _qualification_names(rows) if show_certs and rows else {}
     contact = _last_interactions(rows) if show_contact and rows else {}
+    from .workspace_models import ParticipantAcquisition
+    acquisitions = {a.participant_id: a for a in ParticipantAcquisition.objects.select_related("event").filter(
+        participant_id__in=[p.pk for p in rows])} if rows else {}
     for person in rows:
+        if person.pk in acquisitions:
+            person._state.fields_cache["acquisition"] = acquisitions[person.pk]  # one query for the page, not one per row
         person.list_initials = initials(person)
         person.list_certs = certs.get(person.pk, [])
         person.list_last = contact.get(person.pk)

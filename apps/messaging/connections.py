@@ -511,7 +511,8 @@ def automations(request):
                 reverse("messaging:stay-in-touch-admin"),
                 note=f"{stay_stats['sent']} sent · {stay_stats['answered']} answered · {stay_stats['not_asked']} not asked yet"),
             row("Email news list (Mailchimp)", "People who said yes to email news are kept in your Mailchimp audience; "
-                "unsubscribes come back here. Write and send news emails in Mailchimp.", mc["status"],
+                "unsubscribes come back here, and each news email shows on the person's touchpoints (sent, opened, clicked; checked daily). "
+                "Write and send news emails in Mailchimp.", mc["status"],
                 conn + "#mailchimp", "Mailchimp settings", note=f"{mc['opted_in']} said yes · {mc['in_mailchimp']} in Mailchimp"),
             row("Text news list (EZ Texting)", "People who said yes to texts are kept in the EZ Texting group "
                 "“Built to Work news”; STOP takes them out. Write and send bulk texts in EZ Texting.",

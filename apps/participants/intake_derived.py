@@ -55,12 +55,6 @@ def derive(career, person=None):
     if not career.preferred_work_type and kind:
         career.preferred_work_type = kind
         changed.append("preferred_work_type")
-    situation = data.get("current_situation") or (getattr(person, "life_stage", "") if person else "")
-    if not career.employment_status and situation:
-        label = SITUATION_LABEL.get(situation) or signup_label(person, "current_situation", situation)
-        if label:
-            career.employment_status = label[:100]
-            changed.append("employment_status")
     return changed
 
 
@@ -74,3 +68,9 @@ CERT_LABEL = {"osha10": "OSHA 10", "osha30": "OSHA 30", "cpr": "CPR/First Aid", 
 def said_certifications(career):
     values = (career.intake_data or {}).get("certification_choices") if career else None
     return [CERT_LABEL.get(v, str(v).replace("_", " ").title()) for v in values or [] if v != "none"]
+
+
+def situation_text(person):
+    """Their answer to "What best describes you right now?" in words (for 'Working now')."""
+    value = getattr(person, "life_stage", "") if person else ""
+    return SITUATION_LABEL.get(value) or signup_label(person, "current_situation", value) or ""

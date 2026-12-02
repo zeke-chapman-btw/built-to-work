@@ -24,7 +24,7 @@
 </div>
 {% endif %}
 
-<div class="pv-top-row">
+<div class="pv-top-row pv-top-two">
 <section id="profile-identity" aria-label="Contact" tabindex="-1" class="card p3-reading-section">
   <header class="btw-panel-heading"><h2>Contact</h2>{% if can_edit_profile and not participant.archived_at %}<a data-profile-manager data-record-editor href="{% url 'participants:profile-card-edit' participant.pk 'identity' %}?return_to={{ request.get_full_path|urlencode }}" aria-label="Edit contact details">Edit</a>{% endif %}</header>
   <dl class="pv-facts">
@@ -41,10 +41,15 @@
     <dt>Participant type</dt><dd>{% if participant.primary_identifier %}{% ui_badge participant.get_primary_identifier_display 'info' %}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd>
     <dt>How they found us</dt><dd>{% if acquisition_record and acquisition_record.channel != 'unknown' %}{% if acquisition_record.channel == 'event' %}{% ui_badge 'Event' 'success' %}{% else %}{% ui_badge 'Online' 'info' %}{% endif %}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd>
     <dt>From</dt><dd>{% if acquisition_record and acquisition_record.channel == 'event' and acquisition_record.event_id %}{% if can_view_events %}<a href="{% url 'events:event_detail' acquisition_record.event_id %}">{{ acquisition_record.event.name }}</a>{% else %}{{ acquisition_record.event.name }}{% endif %}{% elif profile_source_campaign %}{{ profile_source_campaign }} <span class="pv-meta">campaign</span>{% elif acquisition_record and acquisition_record.channel == 'online' %}General{% if acquisition_record.online_source %} <span class="pv-meta">· {{ acquisition_record.online_source }}</span>{% endif %}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd>
-    <dt>Date joined</dt><dd>{{ participant.created_at|date:'M j, Y' }}</dd>
+    <dt>Date joined</dt><dd>{{ participant|people_joined|date:'M j, Y' }}</dd>
   </dl>
 </section>
 
+
+</div>
+
+<div class="pv-columns">
+<div class="pv-main">
 {% with prefs=current_profile_preferences %}<section id="profile-preferences" tabindex="-1" class="card p3-reading-section" aria-labelledby="profile-work-preferences-title">
   <header class="btw-panel-heading"><h2 id="profile-work-preferences-title">Work preferences{% if prefs.updated %} <small class="pv-card-updated">Updated {{ prefs.updated|date:'M j, Y' }}</small>{% endif %}</h2>{% if can_edit_profile and not participant.archived_at %}<a data-profile-manager data-record-editor href="{% url 'participants:profile-card-edit' participant.pk 'preferences' %}?return_to={{ request.get_full_path|urlencode }}" aria-label="Edit work preferences">Edit</a>{% endif %}</header>
   <dl class="pv-pref-grid">
@@ -57,12 +62,8 @@
     {% if current_priorities %}<div class="pv-pref-wide"><dt>What matters most</dt><dd><span class="pv-chip-list">{% for item in current_priorities|people_split %}{% ui_badge item 'neutral' %}{% endfor %}</span></dd></div>{% endif %}
     <div class="pv-pref-wide"><dt>Trades</dt><dd>{% if current_interests %}<span class="pv-chip-list">{% for trade in current_interests|people_split %}{% ui_badge trade 'info' %}{% endfor %}</span>{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
   </dl>
-  <p class="pv-card-foot" style="margin:10px 0 0;font-size:13px"><a href="?section=acquisition">See all of their sign-up answers →</a></p>
 </section>{% endwith %}
-</div>
 
-<div class="pv-columns">
-<div class="pv-main">
 
 {% if can_view_notes %}
 <section id="profile-notes" tabindex="-1" class="card p3-reading-section pv-notes" aria-labelledby="profile-notes-title">
@@ -115,6 +116,14 @@
 </section>
 {% endif %}
 
+
+{% if original_answers_allowed and original_submission %}
+<section id="profile-signup-answers" tabindex="-1" class="card p3-reading-section pv-signup-answers" aria-labelledby="profile-signup-answers-title">
+  <header class="btw-panel-heading"><h2 id="profile-signup-answers-title">Sign-up answers <small class="pv-card-updated">{{ original_submission.submitted_at|date:'M j, Y' }}{% if original_submission.event %} · {{ original_submission.event.name }}{% else %} · Online{% endif %}</small></h2><a href="?section=acquisition">All sign-ups</a></header>
+  <dl class="pv-answer-grid">{% for answer in original_answer_rows|slice:':12' %}<div><dt>{{ answer.label }}</dt><dd>{{ answer.value|default_if_none:'Not answered'|linebreaksbr }}</dd></div>{% endfor %}</dl>
+  {% if original_answer_rows|length > 12 %}<details class="pv-answer-more"><summary>Show all {{ original_answer_rows|length }} answers</summary><dl class="pv-answer-grid">{% for answer in original_answer_rows|slice:'12:' %}<div><dt>{{ answer.label }}</dt><dd>{{ answer.value|default_if_none:'Not answered'|linebreaksbr }}</dd></div>{% endfor %}</dl></details>{% endif %}
+</section>
+{% endif %}
 </div>
 <div class="pv-side">
 

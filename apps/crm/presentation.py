@@ -57,9 +57,11 @@ def staff_item(actor, row):
         "next_step": row.next_step, "follow_up_on": row.follow_up_on,
         "responsible_staff": row.responsible_staff, "revision": row.revision,
         "archived": bool(row.archived_at), "url": reverse("crm:detail", args=[row.pk]),
-        "source": "Manually recorded" if row.source == "manual" else ("Received in app" if row.direction == "inbound" else "Sent by app"),
+        "source": "Manually recorded" if row.source == "manual" else ("Received in app" if row.direction == "inbound" else
+                  {"automatic": "Sent automatically", "mailchimp": "From Mailchimp"}.get(row.provider, "Sent by app")),
         "sent_by_app": row.source == "provider",
-        "app_label": ("Email reply" if row.activity_type == "email" else "Text reply") if row.direction == "inbound" else "Sent by app",
+        "app_label": ("Email reply" if row.activity_type == "email" else "Text reply") if row.direction == "inbound" else
+                     {"automatic": "Automatic", "mailchimp": "Mailchimp", "eztexting-bulk": "EZ Texting news"}.get(row.provider, "Sent by app"),
         "can_edit": False, "tasks": [],
         "audience": "BTW staff" if row.audience == "btw" else "Employer-owned",
         "correct_url": reverse("crm:correct", args=[row.pk]),

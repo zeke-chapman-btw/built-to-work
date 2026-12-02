@@ -25,9 +25,9 @@ class SignupAnswersFillPreferencesTests(TestCase):
                                               "desired_pay": "20_24"},
                                  employment_interest="", work_availability="", preferred_work_type="", employment_status="")
         person = SimpleNamespace(life_stage="employed_other")
-        self.assertEqual(set(derive(career, person)), {"employment_interest", "work_availability", "preferred_work_type", "employment_status"})
-        self.assertEqual((career.employment_interest, career.work_availability, career.preferred_work_type, career.employment_status),
-                         ("seeking", "ASAP", "full_time", "Employed in another industry"))
+        self.assertEqual(set(derive(career, person)), {"employment_interest", "work_availability", "preferred_work_type"})
+        self.assertEqual((career.employment_interest, career.work_availability, career.preferred_work_type),
+                         ("seeking", "ASAP", "full_time"))
         career.employment_interest = "not_seeking"
         career.intake_data["career_timeline"] = "exploring"
         derive(career, person)
@@ -40,3 +40,17 @@ class SignupAnswersFillPreferencesTests(TestCase):
                     {"key": "duration", "options": [{"value": "6_12_months", "label": "6–12 months"}]},
                     {"key": "skills", "options": []}]
         self.assertEqual(_entry_text({"area": "electrical", "duration": "6_12_months", "skills": None}, children), "Electrical · 6–12 months")
+
+
+class JoinDateTests(TestCase):
+    def test_joined_uses_event_date_when_sign_up_time_missing(self):
+        from datetime import datetime, timezone as tz
+        from apps.events.models import Event
+        from apps.participants.templatetags.people_ui import people_joined
+        from apps.participants.workspace_models import ParticipantAcquisition
+        event = Event.objects.create(name="SYNTHETIC GON", start_at=datetime(2026, 8, 1, 13, tzinfo=tz.utc), end_at=datetime(2026, 8, 1, 21, tzinfo=tz.utc))
+        from apps.participants.models import Participant
+        person = Participant.objects.create(first_name="SYNTHETIC", last_name="Join")
+        ParticipantAcquisition.objects.create(participant=person, channel="event", event=event)
+        person.refresh_from_db()
+        self.assertEqual(people_joined(person).date().isoformat(), "2026-08-01")

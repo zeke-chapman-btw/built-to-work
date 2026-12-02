@@ -233,7 +233,12 @@ def deliver_ticket(pk):
         return _finish(row, failure=exc, retry=False)
     except Exception as exc:
         return _finish(row, failure=type(exc).__name__, uncertain=True)
-    return _finish(row, reference=reference)
+    finished = _finish(row, reference=reference)
+    if getattr(finished, "status", None) == TicketDelivery.Status.SENT:
+        from apps.crm.services import log_automatic_email
+        log_automatic_email(row.registration.participant, kind="Event ticket", subject=subject,
+                            body=body, key=f"ticket-{row.pk}", channel="sms" if row.channel == "sms" else "email")
+    return finished
 
 
 def deliver_alert(pk):
