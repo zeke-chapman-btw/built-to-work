@@ -200,3 +200,21 @@ html .intake-page .optin input,html.reg-embedded .intake-page .optin input{width
 html .intake-page .optin>span{min-width:0}
 /* Finish page: no black bar under the steps, just the line in black */
 html .intake-page .intake-welcome-footer.intake-finish-footer{background:none;border:0;color:#111;padding:8px 24px 28px;margin:0}
+/* ---- Dec 2 (late): one-line tiles that size to their words; one box style for every choice ---- */
+html .intake-page .field>div[id]:has(>div>label>input[type=checkbox]),
+html .intake-page .field>div[id]:has(>div>label>input[type=radio]){display:flex;flex-wrap:wrap;gap:10px;grid-template-columns:none}
+html .intake-page .field>div[id]:has(>div>label>input[type=checkbox])>div,
+html .intake-page .field>div[id]:has(>div>label>input[type=radio])>div{flex:1 1 auto;min-width:0}
+html .intake-page .field>div[id]>div>label:has(input[type=checkbox]),
+html .intake-page .field>div[id]>div>label:has(input[type=radio]){white-space:nowrap;overflow-wrap:normal;height:auto}
+/* Same square box with a check for pick-one and pick-many */
+html .intake-page .field>div[id]>div>label input[type=checkbox],
+html .intake-page .field>div[id]>div>label input[type=radio],
+html.reg-embedded .intake-page .field>div[id]>div>label input[type=checkbox],
+html.reg-embedded .intake-page .field>div[id]>div>label input[type=radio]{-webkit-appearance:none;appearance:none;width:20px;height:20px;min-height:0;margin:0!important;padding:0;flex:0 0 20px;border:1.5px solid #98a2b3;border-radius:4px;background:#fff center/14px 14px no-repeat;cursor:pointer}
+html .intake-page .field>div[id]>div>label input[type=checkbox]:checked,
+html .intake-page .field>div[id]>div>label input[type=radio]:checked{background-color:#d71936;border-color:#d71936;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html .intake-page .field>div[id]>div>label input[type=checkbox]:focus-visible,
+html .intake-page .field>div[id]>div>label input[type=radio]:focus-visible{outline:2px solid #d71936;outline-offset:2px}
+/* Very narrow phones: let long answers wrap rather than run off the edge */
+@media (max-width:380px){html .intake-page .field>div[id]>div>label:has(input[type=checkbox]),html .intake-page .field>div[id]>div>label:has(input[type=radio]){white-space:normal}}
