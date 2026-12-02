@@ -313,3 +313,28 @@ class WebsiteFormAgreeAtSubmitTests(TestCase):
     def test_neither_box_means_no_news(self):
         self.run_light()
         self.assertFalse(MarketingConsent.objects.exists())
+
+
+    def test_website_without_welcome_screen_goes_straight_to_step_two(self):
+        from apps.participants.intake_lifecycle import revision, save_screens, publish
+        from apps.participants.intake_models import IntakeFormAssignment
+        assignment = self.assignment
+        if assignment.channel != "online":
+            self.skipTest("fixture is not a website sign-up")
+        form = assignment.form
+        form.consent_at_submit = True
+        form.save(update_fields=["consent_at_submit"])
+        draft = save_screens(actor=self.admin, form_id=form.pk, screens={"welcome_skip": "yes"},
+                             expected_revision=revision(form.versions.order_by("-version").first()))
+        publish(actor=self.admin, version_id=draft.pk, expected_revision=revision(draft))
+        start = reverse("participants:intake-start", args=[assignment.pk])
+        first = self.client.get(start)
+        self.assertContains(first, "Step 1 of 4")
+        answers = self.answers()
+        assignment.refresh_from_db()
+        values = {q["key"]: answers[q["key"]] for q in assignment.active_version.snapshot["questions"]
+                  if q["step"] == 1 and q["type"] != "consent" and q["key"] in answers}
+        response = self.client.post(start, values)
+        self.assertEqual(response.status_code, 302)
+        page = self.client.get(response.url, follow=True)
+        self.assertContains(page, "Step 2 of 4")

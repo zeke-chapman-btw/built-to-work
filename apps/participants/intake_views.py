@@ -112,13 +112,17 @@ def _start_on_step_one(request, assignment, event, preparation):
             session = start_session(assignment=assignment, browser_key=browser_key(request),
                                     actor=request.user, event=event, preparation=preparation,
                                     ad=ad_tracking.from_post(request) if assignment.channel == "online" else None)
-            save_personal_information(session=session, values=form.payload(), expected_revision=session_revision(session))
+            session = save_personal_information(session=session, values=form.payload(), expected_revision=session_revision(session))
+            if _consent_at_submit(session):
+                _pass_consent_page(session)
         except ValidationError as exc:
             _errors(form, exc)
         else:
             return redirect("participants:intake-session", session_id=session.pk)
     return render(request, "participants/intake_step.html", {
-        "session": None, "event": event, "form": form, "step": 1, "step_name": UI_STEP_NAMES[1], "progress": 20,
+        "session": None, "event": event, "form": form, "step": 1, "step_name": UI_STEP_NAMES[1],
+        "progress": 25 if _light_assignment(assignment, event) else 20,
+        "shown_step": 1, "total_steps": 4 if _light_assignment(assignment, event) else 5,
         "ad_token": ad_tracking.token(request),
         "questions": form.display_questions(), "experience_rows": form.display_rows(),
         "experience_question": form.experience_question, "event_fields": [form[name] for name in form.event_fields],
@@ -223,6 +227,10 @@ UPDATES_QUESTION = "How would you like to be updated about job openings, upcomin
 
 def _consent_at_submit(session):
     return bool(getattr(session.form_version.form, "consent_at_submit", False)) and session.channel == "online" and not session.event_id
+
+
+def _light_assignment(assignment, event):
+    return bool(getattr(assignment.form, "consent_at_submit", False)) and assignment.channel == "online" and event is None
 
 
 def _shown_step(step, light):
