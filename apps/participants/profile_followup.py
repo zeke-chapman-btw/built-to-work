@@ -44,7 +44,9 @@ def original_answers(request, members):
                 value=json.dumps(value,ensure_ascii=False)
             else:
                 options={str(option.get('value')):option.get('label',str(option.get('value'))) for option in question.get('options',[]) if isinstance(option,dict)}
-                if value in (None,'',[]):value='Not answered'
+                if value is True:value='Yes'
+                elif value is False:value='No'
+                elif value in (None,'',[]):value='Not answered'
                 elif isinstance(value,list):value=', '.join(str(options.get(str(v),v)) for v in value)
                 else:value=options.get(str(value),value)
             answers.append({'label':question.get('label') or 'Original question label not retained','value':value})

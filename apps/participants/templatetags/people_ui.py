@@ -215,7 +215,17 @@ def people_reference_tone(value):
 def people_split(value):
     """Split a stored list ("Welding, Electrical") into separate items."""
     import re
-    return [part.strip() for part in re.split(r"[,;\n]+", str(value or "")) if part.strip()]
+    items = []
+    for part in re.split(r"[,;\n]+", str(value or "")):
+        part = part.strip()
+        if not part:
+            continue
+        # "Steady, reliable work" is one answer: a piece starting lower-case belongs to the one before.
+        if items and part[0].islower():
+            items[-1] = f"{items[-1]}, {part}"
+        else:
+            items.append(part)
+    return items
 
 
 @register.filter

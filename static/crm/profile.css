@@ -318,5 +318,6 @@ body.internal-app.has-participant-workspace.has-participants-pass3.has-participa
 .has-crm-ux-profile .pv-back { display:inline-block; margin:4px 0 12px; }
 .has-crm-ux-profile .pv-signup-page .pv-answer-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .has-crm-ux-profile .pv-signup-pick { display:flex; gap:10px; align-items:center; margin:0 0 14px; }
+.has-crm-ux-profile .pv-signup-pick label { white-space:nowrap; font-weight:600; }
 @media (max-width:1100px) { .has-crm-ux-profile .pv-signup-page .pv-answer-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:760px) { .has-crm-ux-profile .pv-signup-page .pv-answer-grid { grid-template-columns:1fr; } }
