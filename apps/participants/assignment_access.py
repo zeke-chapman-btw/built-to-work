@@ -51,6 +51,7 @@ ACTIVITY_VIEWS = GRANT_VIEWS - {"participants:staff-profile", "participants:staf
     "messaging:email-participant",
     "messaging:text-participant",
     "crm:participant-new",
+    "participants:quick-call",
 }
 
 _model_backend = ModelBackend()
@@ -110,6 +111,12 @@ class AssignmentScopeMiddleware:
                 and getattr(request, "user", None) is not None and request.user.is_authenticated):
             from .assignments import touch
             touch(request.user, pid)
+            kind = _work_kind(request.resolver_match.view_name)
+            if kind:
+                from django.utils import timezone
+                from .assignment_models import ParticipantWorkLog
+                from .identity import canonical_id
+                ParticipantWorkLog.objects.create(participant_id=canonical_id(pid), staff_id=request.user.pk, kind=kind, at=timezone.now())
         return response
 
     def process_view(self, request, view_func, view_args, view_kwargs):
@@ -130,6 +137,16 @@ class AssignmentScopeMiddleware:
             if can_work_person(user, pid):
                 request._assignment_token = _scope.set(user.pk)
         return None
+
+
+def _work_kind(view_name):
+    if "document" in view_name:
+        return "document"
+    if "qualification" in view_name:
+        return "certification"
+    if view_name.startswith("participants:") and view_name != "participants:quick-call":
+        return "profile"
+    return ""
 
 
 def _succeeded(response):

@@ -378,4 +378,4 @@ from .intake_models import IntakeFormAssignment, TrailerIntakeActivation, Intake
 
 from .portal_models import PortalInvitation, PortalDelivery, ParticipantEventInterest, PortalAccessAttempt, PortalPreviewFixture
 
-from .assignment_models import ParticipantAssignment
+from .assignment_models import ParticipantAssignment, ParticipantWorkLog

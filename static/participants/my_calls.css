@@ -1,0 +1,33 @@
+/* My calls + Scorecard (participants). Reuses card, chip, metric and table patterns. */
+body.internal-app #main-content .mc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:4px 0 14px}
+body.internal-app.has-participant-workspace.has-participants-pass3 #main-content .people-workspace .mc-head h2{margin:0 0 4px;font-size:20px;line-height:28px}
+body.internal-app.has-participant-workspace.has-participants-pass3 #main-content .people-workspace h2.mc-card-title{font-size:16px;line-height:24px;margin:0 0 12px}
+body.internal-app #main-content .mc-head p{margin:0;max-width:720px;font-size:13px}
+body.internal-app #main-content .mc-picker,body.internal-app #main-content .mc-week{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+body.internal-app #main-content .mc-picker label{font-size:13px;color:#555}
+body.internal-app #main-content .mc-picker select{min-height:38px;padding:6px 10px;border:1px solid #cfd4da;border-radius:7px;background:#fff;font:inherit}
+body.internal-app #main-content .mc-metrics{margin-bottom:16px}
+body.internal-app #main-content .mc-list{padding:0}
+body.internal-app #main-content .mc-row{display:grid;grid-template-columns:minmax(240px,1.2fr) minmax(240px,1fr) 300px;gap:16px;align-items:center;padding:14px 18px;border-bottom:1px solid #e7e9ec}
+body.internal-app #main-content .mc-row:last-child{border-bottom:0}
+body.internal-app #main-content .mc-row.is-due{background:#fffaf0}
+body.internal-app #main-content .mc-name{font-weight:600;font-size:15px;color:inherit;text-decoration:none}
+body.internal-app #main-content .mc-name:hover{text-decoration:underline}
+body.internal-app #main-content .mc-contact{font-size:13px;color:#555;margin:2px 0 6px;overflow-wrap:anywhere}
+body.internal-app #main-content .mc-status{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12px;color:#666}
+body.internal-app #main-content .mc-chip-due{background:#fde9c8;color:#8a4b00}
+body.internal-app #main-content .mc-chip-new{background:#eef3fb;color:#1f4f8f}
+body.internal-app #main-content .mc-days.is-low{color:#a51024;font-weight:600}
+body.internal-app #main-content .mc-bar{height:6px;border-radius:999px;background:#eceef1;overflow:hidden;max-width:260px}
+body.internal-app #main-content .mc-bar i{display:block;height:100%;width:var(--done);background:#1d6b37}
+body.internal-app #main-content .mc-pct{display:block;font-size:12px;color:#555;margin:4px 0 6px}
+body.internal-app #main-content .mc-results{display:flex;flex-wrap:wrap;gap:6px}
+body.internal-app #main-content .mc-results .pl-chip.is-done{background:#e8f5ec;color:#1d6b37}
+body.internal-app #main-content .mc-results .pl-chip.is-missing{background:#f4f5f7;color:#888}
+body.internal-app #main-content .mc-missing{display:block;margin-top:6px;font-size:12px;color:#888}
+body.internal-app #main-content .mc-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+body.internal-app #main-content .mc-pages{display:flex;justify-content:center;align-items:center;gap:12px;margin:16px 0}
+body.internal-app #main-content .mc-card-title{font-size:16px;margin:0 0 12px}
+body.internal-app #main-content #scorecard .btw-table tfoot td,body.internal-app #main-content #scorecard .btw-table tfoot th{border-top:2px solid #e2e5e9;font-weight:600}
+@media (max-width:900px){body.internal-app #main-content .mc-row{grid-template-columns:1fr}body.internal-app #main-content .mc-actions{justify-content:flex-start}}
+body.internal-app #main-content #scorecard .btw-table th{white-space:nowrap}

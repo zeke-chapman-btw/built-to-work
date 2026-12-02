@@ -35,3 +35,27 @@ class ParticipantAssignment(models.Model):
 
     def __str__(self):
         return f"{self.participant} → {self.assigned_to}"
+
+
+class ParticipantWorkLog(models.Model):
+    """One successful profile, document or certification save by a staff member.
+
+    Written by the assignment middleware so the scorecard can count "profiles updated"
+    without reading every audit source. Calls, texts and emails are already in the
+    touchpoint history (crm.Interaction) and are not copied here.
+    """
+
+    class Kind(models.TextChoices):
+        PROFILE = "profile", "Profile details"
+        DOCUMENT = "document", "Document"
+        CERTIFICATION = "certification", "Certification"
+
+    participant = models.ForeignKey("participants.Participant", on_delete=models.PROTECT, related_name="+")
+    staff = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    kind = models.CharField(max_length=16, choices=Kind.choices)
+    at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        default_permissions = ()
+        ordering = ("-at", "-pk")
+        indexes = [models.Index(fields=("staff", "at"), name="participant_worklog_staff_idx")]

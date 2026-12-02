@@ -1,0 +1,41 @@
+{% extends 'shared/workspace_landing.html' %}{% load static ui_patterns people_ui %}
+{% block workspace_body_class %}has-event-resource-context has-operations-context has-participant-workspace has-corrective-p2 has-participants-pass3{% endblock %}
+{% block workspace_class %}people-explorer people-workspace event-workspace-stack operations-design btw-ui btw-section-surface{% endblock %}
+{% block workspace_id %}my-calls{% endblock %}
+{% block extra_head %}{{ block.super }}{% include 'internal/ui/design_workspace_assets.html' %}<link rel="stylesheet" href="{% static 'internal/css/participant_workspace.css' %}?v=person-directory-8">{% include 'internal/ui/corrective_p2_assets.html' %}{% include 'crm/assets.html' %}<link rel="stylesheet" href="{% static 'participants/my_calls.css' %}?v=2">{% endblock %}
+{% block workspace_actions %}<a class="button secondary" href="{% url 'participants:scorecard' %}{% if not own_list %}?staff={{ staff.pk }}{% endif %}">Scorecard</a>{% endblock %}
+{% block workspace_filters %}{% include 'crm/directory_sections.html' %}{% endblock %}
+{% block workspace_content %}
+<section class="mc-head">
+  <div><h2>{% if own_list %}My calls{% else %}{{ staff_label }}'s calls{% endif %}</h2><p class="hv2-muted">People assigned to {% if own_list %}you{% else %}{{ staff_label }}{% endif %}. Call-backs due come first, then people not contacted yet. An assignment ends after {{ activity_days }} days without a call, text, email or profile update.</p></div>
+  {% if staff_picker %}<form method="get" class="mc-picker"><label for="mc-staff">Show</label><select id="mc-staff" name="staff" onchange="this.form.submit()">{% for s in staff_picker %}<option value="{{ s.id }}"{% if s.selected %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select><noscript><button class="button secondary" type="submit">Show</button></noscript></form>{% endif %}
+</section>
+<div class="btw-metrics mc-metrics">{% ui_metric 'Assigned' total %}{% ui_metric 'Call-backs due' due_count %}{% ui_metric 'Not contacted yet' never_count %}{% ui_metric 'Called today' called_today %}</div>
+<section class="card mc-list" aria-label="Assigned people">
+{% for row in page_obj %}{% with p=row.person %}
+<article class="mc-row{% if row.due %} is-due{% endif %}">
+  <div class="mc-person">
+    <a class="mc-name" href="{% url 'participants:staff-profile' p.pk %}">{{ p }}</a>
+    <div class="mc-contact">{% if p.contact_phone %}<a href="tel:{{ p.contact_phone|people_phone_link }}">{{ p.contact_phone|people_phone }}</a>{% else %}<span class="pv-unset" aria-label="No phone">—</span>{% endif %}{% if p.contact_email %} · <span>{{ p.contact_email }}</span>{% endif %}</div>
+    <div class="mc-status">{% if row.due %}<span class="pl-chip mc-chip-due">Call back today{% if row.call_back < today %} (was {{ row.call_back|date:'M j' }}){% endif %}</span>{% elif row.call_back %}<span class="pl-chip">Call back {{ row.call_back|date:'M j' }}</span>{% endif %}{% if row.never %}<span class="pl-chip mc-chip-new">Not contacted yet</span>{% else %}<span class="mc-last">Last contact {{ row.last_touch|date:'M j' }}</span>{% endif %}<span class="mc-days{% if row.days_left <= 5 %} is-low{% endif %}">{{ row.days_left }} day{{ row.days_left|pluralize }} left</span></div>
+  </div>
+  <div class="mc-progress">
+    <div class="mc-bar" role="img" aria-label="Profile {{ row.complete.percent }}% complete"><i style="--done:{{ row.complete.percent }}%"></i></div>
+    <span class="mc-pct">Profile {{ row.complete.percent }}%</span>
+    <div class="mc-results"><span class="pl-chip{% if 'culture_index' in row.complete.done %} is-done{% else %} is-missing{% endif %}">Culture Index</span><span class="pl-chip{% if 'resume' in row.complete.done %} is-done{% else %} is-missing{% endif %}">Resume</span><span class="pl-chip{% if row.certified %} is-done{% else %} is-missing{% endif %}">Certification</span></div>
+    {% if row.complete.missing %}<small class="mc-missing">Missing: {{ row.complete.missing|join:', ' }}</small>{% endif %}
+  </div>
+  <div class="mc-actions">
+    <a class="button button-primary" data-record-editor href="{% url 'participants:quick-call' p.pk %}?return_to={{ request.get_full_path|urlencode }}">Log call</a>
+    {% if p.contact_phone %}<a class="button secondary" data-record-editor href="{% url 'messaging:text-participant' p.pk %}">Text</a>{% endif %}
+    {% if p.contact_email %}<a class="button secondary" data-record-editor href="{% url 'messaging:email-participant' p.pk %}">Email</a>{% endif %}
+    <a class="button secondary" href="{% url 'participants:staff-profile' p.pk %}">Profile</a>
+  </div>
+</article>
+{% endwith %}{% empty %}
+<div class="btw-empty-state"><strong>Nobody assigned {% if own_list %}to you {% endif %}right now</strong><p>A manager assigns people from the Participants list with "Assign these people".</p></div>
+{% endfor %}
+</section>
+{% if page_obj.has_other_pages %}<nav class="mc-pages" aria-label="Pages">{% if page_obj.has_previous %}<a class="button secondary" href="?{% if not own_list %}staff={{ staff.pk }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">← Previous</a>{% endif %}<span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="button secondary" href="?{% if not own_list %}staff={{ staff.pk }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next →</a>{% endif %}</nav>{% endif %}
+{% include 'internal/ui/event_editor_assets.html' %}
+{% endblock %}

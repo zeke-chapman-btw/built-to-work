@@ -761,9 +761,10 @@ def _participant_explorer(request, *, include_analysis):
     # Search criteria remain in their return links and do not gate these reads.
     if not include_analysis and request.GET.get('listing') in {'activity', 'followups'}:
         from apps.crm.directory_reads import directory_sections, directory_panel
+        from .calling_views import calls_tab
         return render(request, 'participants/intelligence.html', context(request,
             page_title='Participants', active_participant_tab='directory', explorer_unified=True,
-            explorer_include_analysis=False, **directory_sections(request, PARTICIPANT_LIST_TABS), **directory_panel(request, 'participants')))
+            explorer_include_analysis=False, **calls_tab(request, directory_sections(request, PARTICIPANT_LIST_TABS)), **directory_panel(request, 'participants')))
     try:
         params = _criteria_from_request(request)
         form, population, criteria = discover(request.user, params, strict=bool(request.GET.get("saved")))
@@ -801,6 +802,8 @@ def _participant_explorer(request, *, include_analysis):
             presentation["list_insights"] = insights(request.user, population, presentation.get("explorer_groups", []))
     from apps.crm.directory_reads import directory_panel, directory_sections
     panel = directory_sections(request, PARTICIPANT_LIST_TABS)
+    from .calling_views import calls_tab
+    calls_tab(request, panel)
     if panel['directory_listing'] != 'search':
         panel.update(directory_panel(request, 'participants'))
     return render(request, "participants/intelligence.html", context(request, page_title="Participants",
