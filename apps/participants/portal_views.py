@@ -205,7 +205,8 @@ def recover_invitation(request):
         return render(request, 'participants/portal/public_message.html', {'page_title': 'Request received',
             'message': "If we have your email on file, we've sent you a new sign-up link. Already set up your account? Reset your password instead. Need help? Contact the BTW team."})
     return render(request, 'participants/portal/public_form.html', {'page_title': 'Need a sign-up link?', 'form': form,
-        'intro': "Enter the email you used when you signed up with BTW and we'll send you a new link.", 'submit_label': 'Send me a link'})
+        'intro': "Enter the email you used when you signed up with BTW and we'll send you a link to set up your account.", 'submit_label': 'Send me a link',
+        'back_label': 'Already set up your account? Sign in'})
 
 
 @participant_view
