@@ -130,14 +130,10 @@ class Event(models.Model):
             if self.staff_arrival_time and (not self.setup_date or self.setup_date == start_day) and self.staff_arrival_time > self.local_start_at.time():
                 errors["staff_arrival_time"] = "Staff arrival must be at or before the event starts on that day."
         if bool(self.daily_start_time) != bool(self.daily_end_time):
-            errors["daily_end_time"] = "Enter both daily operating times, or leave both blank."
+            errors["daily_end_time"] = "Enter both staff start and end, or leave both blank."
         elif self.daily_start_time and self.daily_end_time <= self.daily_start_time:
-            errors["daily_end_time"] = "Daily closing must be after daily opening. Use the event window for overnight events."
-        if self.start_at and self.end_at and self.daily_start_time and self.daily_end_time:
-            if self.daily_start_time < self.local_start_at.time():
-                errors["daily_start_time"] = "Daily opening cannot be before the first event window starts."
-            if self.daily_end_time > self.local_end_at.time():
-                errors["daily_end_time"] = "Daily closing cannot be after the final event window ends."
+            errors["daily_end_time"] = "Staff end must be after staff start."
+        # Staff hours may start before the event opens (set-up) and end after it closes (tear-down).
         if errors:
             raise ValidationError(errors)
 

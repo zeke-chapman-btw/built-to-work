@@ -134,8 +134,10 @@ class EventManagement9BTests(TestCase):
             form=EventForm(self.payload(**changes)); self.assertFalse(form.is_valid(),changes)
         self.assertFalse(Event.objects.exists())
     def test_setup_return_arrival_and_daily_conflicts_rejected(self):
-        for changes in ({'setup_date':'2030-07-02'},{'return_date':'2030-06-30'},{'staff_arrival_time':'10:00'},{'daily_start_time':'09:00'},{'daily_start_time':'18:00','daily_end_time':'08:00'},{'daily_start_time':'08:00','daily_end_time':'18:00'}):
+        for changes in ({'setup_date':'2030-07-02'},{'return_date':'2030-06-30'},{'staff_arrival_time':'10:00'},{'daily_start_time':'09:00'},{'daily_start_time':'18:00','daily_end_time':'08:00'}):
             self.assertFalse(EventForm(self.payload(**changes)).is_valid(),changes)
+    def test_staff_hours_can_start_before_and_end_after_the_event(self):
+        self.assertTrue(EventForm(self.payload(daily_start_time='07:00',daily_end_time='18:00')).is_valid())
     def test_logistics_do_not_extend_operating_window(self):
         event=self.create(setup_date='2030-06-30',staff_arrival_time='07:00',return_date='2030-07-02',daily_start_time='09:00',daily_end_time='17:00')
         self.assertEqual(event.start_at.astimezone(UTC),datetime(2030,7,1,13,tzinfo=UTC)); self.assertEqual(event.end_at.astimezone(UTC),datetime(2030,7,1,21,tzinfo=UTC))
@@ -207,3 +209,17 @@ class EventManagement9BTests(TestCase):
         client=Client(enforce_csrf_checks=True); client.force_login(self.owner,backend='django.contrib.auth.backends.ModelBackend')
         response=client.post(reverse('events:event_action',args=[event.pk,'publish']),{'revision':event.updated_at.isoformat(),'confirm':'on'})
         self.assertEqual(response.status_code,403); event.refresh_from_db(); self.assertEqual(event.status,'draft')
+
+
+class SameDaySetupArrivalTests(TestCase):
+    def test_arrival_shows_on_the_event_day(self):
+        from datetime import date, time
+        from apps.events.models import Event
+        from apps.events.views import _schedule_rows
+        event = Event(name="SYNTHETIC why", start_at=datetime(2026, 12, 4, 13, tzinfo=UTC), end_at=datetime(2026, 12, 4, 20, tzinfo=UTC),
+                      timezone_name="America/New_York", setup_date=date(2026, 12, 4), staff_arrival_time=time(7, 0),
+                      daily_start_time=time(7, 0), daily_end_time=time(16, 0))
+        rows = _schedule_rows(event)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["staff"], "Arrive 7:00 AM · 7:00 AM – 4:00 PM")
+        self.assertEqual(rows[0]["open"], "8:00 AM – 3:00 PM")
