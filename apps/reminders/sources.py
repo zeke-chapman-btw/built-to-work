@@ -399,6 +399,31 @@ def connection_failing(today, now):
                    related={"owner": _people(user_target(row.user))})
 
 
+def hard_drive_backup(today, now):
+    """Monthly: time to copy a backup to the hard drive (30 days after the last download)."""
+    from apps.backups.models import BackupDownload, BackupSetup
+    from apps.backups.service import ready
+    if not ready():
+        return
+    last = BackupDownload.objects.order_by("-downloaded_at").first()
+    since = _local(last.downloaded_at if last else BackupSetup.current().password_set_at)
+    if not since:
+        return
+    when = f"{since:%b} {since.day}"
+    yield Item(ref=f"hard-drive-backup:{since.date().isoformat()}", anchor=since.date(), created=now,
+               line=(f"Time for the monthly hard-drive backup. The last one was downloaded {when}." if last
+                     else "Time for the first hard-drive backup: download one and copy it to the backup drive."),
+               link=reverse("backups:settings") + "#hard-drive", fields={"last": when if last else "never"}, related={})
+
+
+def backup_failing(today, now):
+    from apps.backups.service import problem
+    issue = problem(now)
+    if issue:
+        yield Item(ref=f"backup-problem:{today.isoformat()}", anchor=today, created=now, line=issue,
+                   link=reverse("backups:settings"), fields={"problem": issue}, related={})
+
+
 def messages_failing(today, now):
     from apps.events.models import OperationalNotificationDelivery, TicketDelivery
     from apps.messaging.models import EmailBounce, TextMessage
@@ -706,6 +731,10 @@ SOURCES = {s.key: s for s in (
            "it's reviewed", {}, {"event": "event name"}),
     Source("connection_failing", "Admin", "Texting, email or Gmail sign-in failing", connection_failing, ("new", "after"),
            "it fails", {"owner": "The person whose Gmail it is"}, {"connection": "which connection"}),
+    Source("hard_drive_backup", "Admin", "Monthly hard-drive backup", hard_drive_backup, ("after",),
+           "the last hard-drive download", {}, {"last": "when the last one was downloaded"}),
+    Source("backup_failing", "Admin", "Nightly backup not working", backup_failing, ("new",),
+           "each day it's not working", {}, {"problem": "what's wrong"}),
     Source("messages_failing", "Admin", "Messages that didn't go out", messages_failing, ("after", "new"),
            "each day", {}, {"count": "how many", "details": "what failed"}),
 )}

@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "apps.billing.apps.BillingConfig",
     "apps.onboarding.apps.OnboardingConfig",
     "apps.security.apps.SecurityConfig",
+    "apps.backups.apps.BackupsConfig",
 ]
 
 MIDDLEWARE = [
@@ -128,6 +129,8 @@ else:
     raise ValueError("DB_ENGINE must be 'sqlite' or 'postgresql'.")
 
 TEST_RUNNER = "apps.core.test_runner.ProjectTestRunner"
+# Backups write times with every digit (apps/backups/serializer.py).
+SERIALIZATION_MODULES = {"btwjsonl": "apps.backups.serializer"}
 
 AUTH_USER_MODEL = "accounts.User"
 AUTH_PASSWORD_VALIDATORS = [

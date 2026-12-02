@@ -1,0 +1,67 @@
+{% extends 'shared/workspace_landing.html' %}{% load static %}{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'internal/css/record_ui.css' %}?v=rui-1112">{% if current %}<meta http-equiv="refresh" content="10">{% endif %}<style>
+.bk-steps{margin:0;padding:4px 20px 14px 40px;font-size:14px;line-height:1.6}.bk-steps li{margin:0 0 6px}
+.bk-p{padding:0 20px;margin:0 0 10px;font-size:14px;line-height:1.55}
+.bk-details summary{cursor:pointer;padding:14px 20px;font-weight:600;font-size:15px}
+.bk-run{--cols:minmax(0,1.3fr) minmax(0,1fr) auto auto}
+@media (max-width:600px){.bk-run{--cols:minmax(0,1fr) auto}.bk-run .bk-hide{display:none}}
+</style>{% endblock %}{% block workspace_class %}ux-settings-page{% endblock %}{% block workspace_content %}<div class="cp3" style="max-width:960px">
+<p class="ls-intro">A full copy of the app's data (every record and every uploaded file) is made every night at {{ nightly_hour }} AM Eastern and saved to Google Drive. Once a month, download one to the hard drive as well. Only administrators can see this page.</p>
+{% if not production %}<p class="cp3-warn">This is the preview app. Backups run on the production app only, because the preview holds test data.</p>{% endif %}
+{% if problem %}<p class="cp3-warn" role="alert">{{ problem }}</p>{% endif %}
+
+<div class="cp3-tiles">
+<div class="cp3-tile"><span>Last backup</span><b>{% if good %}{{ good.started_at|date:'M j · g:i A' }}{% else %}<span class="cp3-dash">—</span>{% endif %}</b></div>
+<div class="cp3-tile"><span>Size</span><b>{{ good_size|default:'—' }}</b></div>
+<div class="cp3-tile{% if drive_status.1 == 'r' %} is-hot{% endif %}"><span>Google Drive</span><b>{{ drive_status.0 }}</b></div>
+<div class="cp3-tile{% if download_overdue %} is-hot{% endif %}"><span>Last hard-drive copy</span><b>{% if last_download %}{{ last_download.downloaded_at|date:'M j, Y' }}{% else %}<span class="cp3-dash">—</span>{% endif %}</b></div>
+</div>
+
+<section class="cp3-card" id="hard-drive"><header class="cp3-head"><h2>Hard-drive copy</h2>{% if download_overdue %}<span class="cp3-chip y">Due</span>{% elif last_download %}<span class="cp3-chip g">Done this month</span>{% endif %}</header>
+<p class="cp3-intro">Once a month, download the newest backup and copy it to the backup hard drive. You'll get a reminder 30 days after the last download.</p>
+<ol class="bk-steps"><li>Plug in the backup hard drive.</li><li>Press <b>Download backup</b> below. It's one .zip file locked with the backup password.</li><li>Copy the file from your Downloads folder onto the hard drive, then delete it from Downloads.</li><li>Unplug the drive and keep it somewhere safe, away from the office computer.</li></ol>
+{% if current %}<p class="bk-p"><span class="cp3-chip y">Making a backup…</span> Started {{ current.started_at|date:'g:i A' }}. This page refreshes on its own.</p>{% endif %}
+<div class="cp3-more cp3-bar">{% if download %}<a class="button button-primary" href="{% url 'backups:download' download.pk %}">Download backup · {{ download.started_at|date:'M j, g:i A' }} · {{ download_size }}</a>{% else %}<span class="cp3-note" style="margin:0">No backup to download yet.</span>{% endif %}
+{% if production and setup.has_password and not current %}<form method="post" action="{% url 'backups:now' %}" class="cp3-inline">{% csrf_token %}<button class="button secondary" type="submit">Make a fresh backup now</button></form>{% endif %}</div>
+{% if last_download %}<p class="cp3-note" style="padding:0 20px 14px;margin:0">Last downloaded {{ last_download.downloaded_at|date:'M j, Y · g:i A' }} by {{ last_download.downloaded_by.get_full_name|default:last_download.downloaded_by|default:'—' }}.</p>{% endif %}
+</section>
+
+<section class="cp3-card" id="drive"><header class="cp3-head"><h2>Nightly backup to Google Drive</h2><span class="cp3-chip {{ drive_status.1 }}">{{ drive_status.0 }}</span></header>
+<dl class="cp3-dl"><dt>Folder</dt><dd>{% if setup.drive_folder_id %}<a href="https://drive.google.com/drive/folders/{{ setup.drive_folder_id }}" target="_blank" rel="noopener">{{ setup.drive_folder_name|default:'Open folder' }}</a>{% else %}<span class="cp3-dash">—</span>{% endif %}</dd>
+<dt>Robot account</dt><dd>{% if setup.drive_account %}{{ setup.drive_account }}{% else %}<span class="cp3-dash">—</span>{% endif %}</dd>
+<dt>Last test</dt><dd>{% if setup.drive_test_at %}{{ setup.drive_test_at|date:'M j, Y · g:i A' }} · {{ setup.drive_test_detail }}{% else %}<span class="cp3-dash">—</span>{% endif %}</dd>
+<dt>Kept</dt><dd>Every backup from the last {{ keep_days }} days, plus the first one of each month for {{ keep_months }} months. Older ones go to the Shared Drive's trash.</dd></dl>
+<div class="cp3-more cp3-bar"><a class="button secondary" data-record-editor href="{% url 'backups:drive' %}">{% if setup.has_drive %}Change Drive connection{% else %}Connect Google Drive{% endif %}</a>{% if setup.has_drive %}<form method="post" action="{% url 'backups:drive-test' %}" class="cp3-inline">{% csrf_token %}<button class="button secondary" type="submit">Test Google Drive</button></form>{% endif %}</div>
+</section>
+
+<section class="cp3-card" id="password"><header class="cp3-head"><h2>Backup password</h2>{% if setup.has_password %}<span class="cp3-chip g">Set</span>{% else %}<span class="cp3-chip r">Not set</span>{% endif %}</header>
+<p class="cp3-intro">Every backup is locked with this password (AES-256), because it holds private information about people. Keep it in the password manager. Without it, no one can open a backup.</p>
+<dl class="cp3-dl"><dt>Password</dt><dd>{% if setup.has_password %}Saved · set by {{ setup.password_set_by.get_full_name|default:setup.password_set_by|default:'—' }} on {{ setup.password_set_at|date:'M j, Y' }}{% else %}<span class="cp3-dash">—</span>{% endif %}</dd></dl>
+<div class="cp3-more cp3-bar"><a class="button {% if setup.has_password %}secondary{% else %}button-primary{% endif %}" data-record-editor href="{% url 'backups:password' %}">{% if setup.has_password %}Change password{% else %}Set password{% endif %}</a></div>
+</section>
+
+<section class="cp3-card" id="history"><header class="cp3-head"><h2>Recent backups</h2></header>
+{% for run in runs %}<div class="cp3-row cp3-x bk-run" style="display:grid;gap:12px;align-items:center;padding:12px 20px"><span><strong style="font-weight:600">{{ run.started_at|date:'M j, Y · g:i A' }}</strong><small>{{ run.get_kind_display }}{% if run.started_by %} by {{ run.started_by.get_full_name|default:run.started_by }}{% endif %}{% if run.detail %} · {{ run.detail }}{% endif %}</small></span>
+<span class="bk-hide"><small style="margin:0">{% if run.status == 'ok' %}{{ run.record_count }} records · {{ run.file_count }} files · {{ run.size_label }}{% else %}<span class="cp3-dash">—</span>{% endif %}</small></span>
+<span class="cp3-chip {% if run.status == 'ok' %}g{% elif run.status == 'failed' %}r{% else %}y{% endif %}">{{ run.get_status_display }}</span>
+<span class="cp3-chip bk-hide {% if run.drive == 'uploaded' %}g{% elif run.drive == 'failed' %}r{% elif run.drive == 'not_set_up' %}y{% endif %}">{{ run.get_drive_display }}</span></div>
+{% empty %}<p class="cp3-empty">No backups yet.{% if production and not setup.has_password %} Set a backup password to start.{% endif %}</p>{% endfor %}
+</section>
+
+<section class="cp3-card" id="restore"><header class="cp3-head"><h2>Getting data back</h2></header>
+<p class="bk-p" style="margin-top:12px"><b>A mistake in the last few days</b> (something deleted or changed by accident): Render can rewind the database to any minute in the last few days. Render → btw-production-db → Recovery → Restore database. This makes a new database next to the current one, so nothing is lost by trying.</p>
+<p class="bk-p"><b>Anything older, or the whole app lost:</b> use a backup from Google Drive or the hard drive. You need the backup file, the backup password, and someone comfortable with Render (or Claude). The step-by-step guide is docs/backups.md in the app's code; keep a copy in the BTW App Systems Guide &amp; Fail-Safe doc.</p>
+<p class="bk-p"><b>Just need to look at something?</b> Open the backup with 7-Zip (Windows) or Keka (Mac) using the backup password. database.jsonl can be opened in any text editor, and files.zip holds every uploaded document.</p>
+</section>
+
+<details class="cp3-card bk-details" id="heather"><summary>Google Drive setup steps (for the Google Workspace admin)</summary>
+<p class="bk-p">About 10 minutes, done once. The app uses a "robot" Google account (a service account) that can only reach the one Shared Drive it's added to.</p>
+<ol class="bk-steps">
+<li>In Google Drive, create a Shared Drive called <b>BTW App Backups</b>. Add only the people who should be able to open backups.</li>
+<li>In Google Cloud console (the Built to Work project): APIs &amp; Services → Library → <b>Google Drive API</b> → Enable.</li>
+<li>IAM &amp; Admin → Service accounts → <b>Create service account</b>. Name it <b>btw-app-backups</b>. Skip the optional role and access steps.</li>
+<li>Open the new account → Keys → Add key → Create new key → <b>JSON</b>. A .json file downloads. Treat it like a password.</li>
+<li>Copy the robot's email address (ends in iam.gserviceaccount.com). In the Shared Drive: Manage members → add that address as <b>Content manager</b>. If Google says outside sharing isn't allowed, allow it for this Shared Drive in the Admin console (Apps → Google Workspace → Drive and Docs → Sharing settings).</li>
+<li>Back here, press <b>Connect Google Drive</b>, choose the .json file and paste the Shared Drive's address (or a folder inside it). Saving sends a test file. Then delete the .json from Downloads.</li>
+</ol>
+</details>
+</div>{% include 'internal/ui/event_editor_assets.html' %}{% endblock %}
