@@ -113,7 +113,7 @@ def _form_rows():
         latest = versions[-1] if versions else None
         published = [v for v in versions if v.status == "published"]
         questions = (latest.snapshot or {}).get("questions", []) if latest else []
-        steps = len({participant_step(q) for q in questions})
+        steps = len({participant_step(q) for q in questions}) - (1 if form.consent_at_submit else 0)  # website: no consent page
         channels = [channel for form_id, channel in live if form_id == form.pk]
         used = []
         if "online" in channels:
