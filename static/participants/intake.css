@@ -198,3 +198,5 @@ html .intake-page .field>div[id]>div>label{overflow-wrap:break-word}
 html .intake-page .field .optin-grid label.optin{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;font-weight:400}
 html .intake-page .optin input,html.reg-embedded .intake-page .optin input{width:20px;height:20px;min-height:0;margin:3px 0 0!important;padding:0}
 html .intake-page .optin>span{min-width:0}
+/* Finish page: no black bar under the steps, just the line in black */
+html .intake-page .intake-welcome-footer.intake-finish-footer{background:none;border:0;color:#111;padding:8px 24px 28px;margin:0}

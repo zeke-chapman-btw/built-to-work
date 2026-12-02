@@ -24,7 +24,7 @@ DEFAULT_BODY = (
     "Thanks for coming out to see Built to Work at {event}! It was great meeting you.\n\n"
     "{account}\n\n"
     "We'll reach out when we have job openings, training or events that fit your interests. In the meantime, "
-    "follow us on [Facebook](https://www.facebook.com/BuiltToWorkUSA/) to see where we'll be next.\n\n"
+    "follow us on [Facebook](https://www.facebook.com/BuiltToWorkUSA/) and [Instagram](https://www.instagram.com/builttoworkusa/) to see where we'll be next.\n\n"
     "Talk soon,\nThe Built to Work team"
 )
 

@@ -22,13 +22,13 @@ DEFAULT_BODY = (
     "{account}\n\n"
     "Here's what happens next: our team looks at your interests and experience, and we'll reach out "
     "when we have job openings, training or events that fit you.\n\n"
-    "In the meantime, follow us on [Facebook](https://www.facebook.com/BuiltToWorkUSA/) to see where we'll be next.\n\n"
+    "In the meantime, follow us on [Facebook](https://www.facebook.com/BuiltToWorkUSA/) and [Instagram](https://www.instagram.com/builttoworkusa/) to see where we'll be next.\n\n"
     "Talk soon,\nThe Built to Work team"
 )
 
 
 OLD_DEFAULT_LINE = "In the meantime, you can see where we'll be next at builttoworkusa.com."
-NEW_DEFAULT_LINE = "In the meantime, follow us on [Facebook](https://www.facebook.com/BuiltToWorkUSA/) to see where we'll be next."
+NEW_DEFAULT_LINE = "In the meantime, follow us on [Facebook](https://www.facebook.com/BuiltToWorkUSA/) and [Instagram](https://www.instagram.com/builttoworkusa/) to see where we'll be next."
 
 
 def config():

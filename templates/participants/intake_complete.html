@@ -9,9 +9,9 @@
 <p class="ps-sub">{{ screens.finish_message|default:"We've received your information. Welcome to Built to Work!" }}</p>{% endif %}
 <div class="ps-next"><h2>What happens next</h2><ol class="done-steps">
 <li><b>1</b><div><strong>{% if event %}Watch your email after the event{% else %}Check your email{% endif %}</strong><span>{% if event %}We'll send a link to set up your Built to Work account{% else %}We're sending a link to set up your Built to Work account{% endif %}. That's where you'll find {% if ticket %}this ticket, {% endif %}your events and job openings.</span></div></li>
-<li><b>2</b><div><strong>We'll be in touch</strong><span>Our team reaches out when we have job openings, training or events that fit you.</span></div></li>
-<li><b>3</b><div><strong>Follow along</strong><span>See where we'll be next on <a href="https://www.facebook.com/BuiltToWorkUSA/" target="_blank" rel="noopener">Facebook</a>.</span></div></li></ol>
+<li><b>2</b><div><strong>Follow along</strong><span>See where we'll be next on <a href="https://www.facebook.com/BuiltToWorkUSA/" target="_blank" rel="noopener">Facebook</a> and <a href="https://www.instagram.com/builttoworkusa/" target="_blank" rel="noopener">Instagram</a>.</span></div></li>
+<li><b>3</b><div><strong>We'll be in touch</strong><span>Our team reaches out when we have job openings, training or events that fit you.</span></div></li></ol>
 <p class="done-links"><a href="{% url 'participants:login' %}" target="_blank" rel="noopener">Go to my account</a> · <a href="{% url 'participants:portal-recover' %}" target="_blank" rel="noopener">Didn't get the email?</a></p></div>
 {% if registration %}<p class="ps-staff"><a href="{% url 'events:registration_detail' registration.event_id registration.pk %}">Open registration (staff)</a></p>{% endif %}
 {% if intake_review %}<p class="ps-staff"><a href="{% url 'participants:intake-review-detail' intake_review.pk %}">Review this pending intake (staff)</a></p>{% endif %}</main>
-<footer class="intake-welcome-footer">Powering the American Workforce</footer>{% endblock %}
+<footer class="intake-welcome-footer intake-finish-footer">Powering the American Workforce</footer>{% endblock %}
