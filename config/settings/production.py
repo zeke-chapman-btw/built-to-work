@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -43,3 +44,5 @@ MIDDLEWARE.insert(MIDDLEWARE.index("django.middleware.security.SecurityMiddlewar
 if os.environ.get("PRIVATE_OPERATIONS_ROOT"):
     OPERATIONAL_DOCUMENT_ROOT = os.environ["PRIVATE_OPERATIONS_ROOT"]
     OPERATIONAL_DOCUMENT_STORAGE_DURABLE = True
+    # Quiz pictures staff upload live on the same disk so they survive deploys.
+    MEDIA_ROOT = os.environ.get("MEDIA_ROOT") or str(Path(os.environ["PRIVATE_OPERATIONS_ROOT"]).parent / "media")

@@ -520,3 +520,27 @@ def question_set_new(request, category_id):
 
 # Compatibility for callers that used the earlier Duck-specific route name.
 duck_handoff = game_handoff
+
+
+def question_picture(request, name):
+    """Quiz pictures for the kiosk and the quiz editor (tool photos, nothing private)."""
+    from django.core.files.storage import default_storage
+    from django.http import FileResponse, Http404
+    from .name_that_part import bundled_picture
+    full = "assessment_questions/" + name
+    if ".." in name.split("/") or name.startswith("/"):
+        raise Http404
+    try:
+        if default_storage.exists(full):
+            response = FileResponse(default_storage.open(full, "rb"))
+        else:
+            path = bundled_picture(full)
+            if path is None:
+                raise Http404
+            response = FileResponse(path.open("rb"), content_type="image/png")
+    except Exception as error:  # SuspiciousFileOperation and similar
+        if isinstance(error, Http404):
+            raise
+        raise Http404 from error
+    response["Cache-Control"] = "public, max-age=86400"
+    return response

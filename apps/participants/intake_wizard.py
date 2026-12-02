@@ -55,12 +55,21 @@ def session_for(request, session_id):
     return session
 
 
+# Short pick-one questions ("Would you travel for work?" Yes / Maybe / No) show as tap buttons.
+# Longer lists stay a dropdown. The experience "area" list drives other answers, so it stays one too.
+def _as_buttons(q, choices):
+    return (q.get("key") != "area" and 2 <= len(choices) <= 4
+            and all(len(str(label)) <= 28 for _, label in choices))
+
+
 def _field(q):
     common = {"label": q["label"], "required": False, "help_text": q.get("help_text", "")}
     if q["type"] in {"single_choice", "multiple_choice"}:
         choices = [(v["value"], v["label"]) for v in q["options"]]
         if q["type"] == "multiple_choice":
             return forms.MultipleChoiceField(choices=choices, widget=forms.CheckboxSelectMultiple, **common)
+        if _as_buttons(q, choices):
+            return forms.ChoiceField(choices=choices, widget=forms.RadioSelect, **common)
         return forms.ChoiceField(choices=[("", "Choose an option")] + choices, **common)
     if q["type"] == "consent":
         return forms.BooleanField(**common)

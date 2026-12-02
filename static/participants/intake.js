@@ -7,6 +7,7 @@
   function answer(key) {
     const fields = [...form.elements].filter(el => el.name === key);
     if (!fields.length) return prior[key];
+    if (fields[0].type === "radio") return (fields.find(el => el.checked) || {}).value || "";
     if (fields[0].type === "checkbox") {
       const question = contract.questions.find(q => q.key === key);
       return question?.type === "consent" ? fields[0].checked : fields.filter(el => el.checked).map(el => el.value);

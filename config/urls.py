@@ -3,6 +3,7 @@ from django.urls import include, path
 from config.url_moves import relocate
 from apps.core.views import admin_login, health, home
 from apps.events import public_views
+from apps.assessments.views import question_picture
 
 admin.site.site_header = "Built to Work admin"
 admin.site.site_title = "Built to Work admin"
@@ -50,6 +51,7 @@ urlpatterns = [
     _app("apps.staffing.my_urls", "my/"),
     path("", home, name="home"),
     path("health/", health, name="health"),
+    path("media/assessment_questions/<path:name>", question_picture, name="question_picture"),
 ]
 # Old addresses forward to the new ones (after everything else, so live pages always win).
 urlpatterns += _forwards

@@ -188,3 +188,12 @@ html.reg-embedded .intake-page .intake-step-heading h1{font-size:40px}
 .intake-page .updates-final{margin-top:24px}
 .intake-page .submit-agree{margin:18px 0 0;font-size:15px;color:#475467}
 .intake-page .submit-agree a{color:#b4152f;font-weight:600}
+
+/* ---- Dec 2 (pm): calmer tiles, tidy update choices, Yes/Maybe/No buttons ---- */
+html .intake-page .field input[type=checkbox],html .intake-page .field input[type=radio],html.reg-embedded .intake-page .field input[type=checkbox],html.reg-embedded .intake-page .field input[type=radio]{width:20px;height:20px;min-height:0;padding:0;margin:0!important;flex-shrink:0;accent-color:#d71936}
+html .intake-page .field>div[id]>div>label:has(input[type=checkbox]),html .intake-page .field>div[id]>div>label:has(input[type=radio]){min-height:0;padding:12px 14px;line-height:1.3}
+html .intake-page .field>div[id]>div>label:has(input:checked){border-color:#d71936;background:#fdf1f2}
+html .intake-page .field>div[id]:has(>div>label>input[type=radio]){grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+html .intake-page .optin,html.reg-embedded .intake-page .optin{align-items:flex-start;gap:12px;padding:14px 16px}
+html .intake-page .optin input,html.reg-embedded .intake-page .optin input{width:20px;height:20px;min-height:0;margin:3px 0 0!important;padding:0}
+html .intake-page .optin>span{min-width:0}
