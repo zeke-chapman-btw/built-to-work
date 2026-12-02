@@ -5,6 +5,18 @@ from django.db.models import Min
 from .models import RegistrationSubmission
 from .intake_admin_guards import full_dob_allowed
 
+def _entry_text(entry, children):
+    """One repeat-group entry in words: 'Electrical · At a job · 6–12 months · Beginner'."""
+    parts=[]
+    for child in children:
+        key=child.get('key')
+        value=entry.get(key)
+        if value in (None,'',[]):continue
+        options={str(o.get('value')):o.get('label',o.get('value')) for o in child.get('options',[]) if isinstance(o,dict)}
+        parts.append(', '.join(str(options.get(str(v),v)) for v in value) if isinstance(value,list) else str(options.get(str(value),value)))
+    return ' · '.join(parts) or 'Entry'
+
+
 def original_answers(request, members):
     if not request.user.has_perm('participants.view_registrationsubmission'):
         return {'original_answers_allowed':False}
@@ -26,6 +38,8 @@ def original_answers(request, members):
             value=values[key]
             if question.get('destination')=='dob' or key in {'dob','date_of_birth'} or question.get('type')=='date_of_birth':
                 if not full_dob_allowed(request.user):value='Restricted date of birth'
+            elif isinstance(value,list) and value and all(isinstance(v,dict) for v in value) and question.get('children'):
+                value='\n'.join(_entry_text(v,question['children']) for v in value)
             elif isinstance(value,(dict,list)) and (isinstance(value,dict) or any(isinstance(v,dict) for v in value)):
                 value=json.dumps(value,ensure_ascii=False)
             else:

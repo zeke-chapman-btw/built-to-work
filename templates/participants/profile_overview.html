@@ -126,7 +126,8 @@
     <h3 id="profile-credentials-title">Licenses &amp; certifications{% if can_add_qualification and not participant.archived_at %} <a class="pv-subsection-action" data-profile-manager data-record-editor href="{% url 'participants:staff-participant-qualifications' participant.pk %}?add=1&amp;return_to={{ request.get_full_path|urlencode }}" aria-label="Add a license or certification">+ Add</a>{% endif %}</h3>
     {% for group in profile_qualification_groups %}{% if group.key == 'credentials' %}{% for item in group.items %}{% with record=item.record %}{% with badge=record|people_verification %}
     <div class="pv-qual-row"><span>{{ record }}{% if record.expiration_date %}<small>Expires {{ record.expiration_date|date:'M j, Y' }}</small>{% endif %}</span><span class="pv-row-actions">{% ui_badge badge.label badge.tone %}{% include 'participants/qual_edit_link.html' %}</span></div>
-    {% endwith %}{% endwith %}{% empty %}<p class="p3-empty">No licenses or certifications yet.</p>{% endfor %}{% if group.total > group.items|length %}<a class="pv-more" data-profile-manager data-record-editor href="{% people_section_url 'qualifications' %}">All {{ group.total }}</a>{% endif %}{% endif %}{% endfor %}
+    {% endwith %}{% endwith %}{% empty %}{% if not current_profile_preferences.said_certs %}<p class="p3-empty">No licenses or certifications yet.</p>{% endif %}{% endfor %}{% if group.total > group.items|length %}<a class="pv-more" data-profile-manager data-record-editor href="{% people_section_url 'qualifications' %}">All {{ group.total }}</a>{% endif %}{% endif %}{% endfor %}
+    {% if current_profile_preferences.said_certs %}<p class="pv-said" style="margin:8px 0 0;font-size:13px;color:#52525b"><strong>Said at sign-up:</strong> {{ current_profile_preferences.said_certs|join:" · " }} <span style="color:#71717a">(not checked yet; use + Add to record one with proof)</span></p>{% endif %}
   </section>
   {% endif %}
 

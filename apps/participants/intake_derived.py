@@ -26,6 +26,20 @@ def work_type(opportunities):
     return ""
 
 
+def signup_label(person, destination, value):
+    """The wording of an answer on the form the person actually filled in (forms can be edited)."""
+    if not person or value in (None, ""):
+        return ""
+    sub = person.registration_submissions.filter(status="submitted", intake_operation_id__isnull=False) \
+        .select_related("form_version").order_by("-submitted_at", "-pk").first() if hasattr(person, "registration_submissions") else None
+    for question in ((sub.form_version.snapshot or {}).get("questions", []) if sub else []):
+        if question.get("destination") == destination:
+            for option in question.get("options") or []:
+                if isinstance(option, dict) and option.get("value") == value:
+                    return option.get("label") or ""
+    return ""
+
+
 def derive(career, person=None):
     """Set empty fields from intake answers. Returns the names changed."""
     data = career.intake_data or {}
@@ -42,11 +56,21 @@ def derive(career, person=None):
         career.preferred_work_type = kind
         changed.append("preferred_work_type")
     situation = data.get("current_situation") or (getattr(person, "life_stage", "") if person else "")
-    if not career.employment_status and situation in SITUATION_LABEL:
-        career.employment_status = SITUATION_LABEL[situation]
-        changed.append("employment_status")
+    if not career.employment_status and situation:
+        label = SITUATION_LABEL.get(situation) or signup_label(person, "current_situation", situation)
+        if label:
+            career.employment_status = label[:100]
+            changed.append("employment_status")
     return changed
 
 
 PAY_LABEL = {"under_15": "Under $15/hr", "15_19": "$15–19/hr", "20_24": "$20–24/hr", "25_29": "$25–29/hr",
              "30_34": "$30–34/hr", "35_39": "$35–39/hr", "40_plus": "$40+/hr", "open": "Not sure / open"}
+
+CERT_LABEL = {"osha10": "OSHA 10", "osha30": "OSHA 30", "cpr": "CPR/First Aid", "nccer": "NCCER", "aws": "Welding/AWS",
+              "forklift": "Forklift", "equipment": "Heavy Equipment", "other": "Other"}
+
+
+def said_certifications(career):
+    values = (career.intake_data or {}).get("certification_choices") if career else None
+    return [CERT_LABEL.get(v, str(v).replace("_", " ").title()) for v in values or [] if v != "none"]

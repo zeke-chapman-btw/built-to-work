@@ -32,3 +32,11 @@ class SignupAnswersFillPreferencesTests(TestCase):
         career.intake_data["career_timeline"] = "exploring"
         derive(career, person)
         self.assertEqual(career.employment_interest, "not_seeking")  # staff's answer is kept
+
+
+    def test_experience_entries_read_as_words(self):
+        from apps.participants.profile_followup import _entry_text
+        children = [{"key": "area", "options": [{"value": "electrical", "label": "Electrical"}]},
+                    {"key": "duration", "options": [{"value": "6_12_months", "label": "6–12 months"}]},
+                    {"key": "skills", "options": []}]
+        self.assertEqual(_entry_text({"area": "electrical", "duration": "6_12_months", "skills": None}, children), "Electrical · 6–12 months")

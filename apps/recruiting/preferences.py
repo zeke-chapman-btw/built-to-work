@@ -56,7 +56,12 @@ def current_preferences(participant):
         'historical_employment': career.employment_status if career else '',
         'historical_availability': career.work_availability if career else '',
         'start': career.work_availability if career else '',
-        'pay': _pay(career)}
+        'pay': _pay(career), 'said_certs': _certs(career)}
+
+
+def _certs(career):
+    from apps.participants.intake_derived import said_certifications
+    return said_certifications(career)
 
 
 def _pay(career):
