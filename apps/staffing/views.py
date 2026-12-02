@@ -116,7 +116,13 @@ def profile(request,profile_id):
     roles=([ "Admin"] if person.user_id and person.user.is_superuser else [])+([labels[r] for r in sorted(roles_for(person.user)) if r in labels] if person.user_id else [])
     pay=roster.pay_summary(person) if roster.can_see_pay(request.user) else None
     upcoming=[a for a in history.exclude(event__status__in=("draft","cancelled","archived")).filter(status="confirmed",event__end_at__gte=timezone.now()).order_by("event__start_at")]
+    works_people=bool(person.user_id and roles_for(person.user)&{"recruiter"} and not roles_for(person.user)&{"manager","administrator"})
+    assigned_count=0
+    if works_people:
+        from apps.participants.assignments import live
+        assigned_count=live().filter(assigned_to_id=person.user_id).count()
     return render(request,"staffing/profile.html",dict(page_title=str(person),person=person,can_manage_staff=can_manage,roles=roles,pay=pay,upcoming=upcoming,
+        works_people=works_people,assigned_count=assigned_count,
         can_delete=can_manage and roster.can_delete(person),pay_revision=person.updated_at.isoformat(),
         history=Paginator(history,20).get_page(request.GET.get("page")),availability=person.availability_requests.select_related("event","decided_by")[:50]))
 
@@ -136,6 +142,10 @@ def roster_action(request,profile_id,action):
             roster.delete_profile(actor=request.user,profile_id=profile_id)
             messages.success(request,"Deleted.")
             return redirect("staffing:directory")
+        elif action=="edit-all":
+            from apps.participants.assignments import set_edit_everyone
+            set_edit_everyone(actor=request.user,profile_id=profile_id,enabled=request.POST.get("enabled")=="1",expected_revision=request.POST.get("revision",""))
+            messages.success(request,"Participant editing updated.")
         elif action=="my-pay":
             from apps.accounts.staff_onboarding import set_own_pay_access
             set_own_pay_access(actor=request.user,profile_id=profile_id,enabled=request.POST.get("enabled")=="1",expected_revision=request.POST.get("revision",""))

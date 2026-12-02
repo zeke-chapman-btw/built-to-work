@@ -5,7 +5,7 @@ from . import intake_views, intake_config_views, intake_trailer_views, consent_v
 from . import portal_views, portal_auth
 from . import portal_profile_views
 app_name = "participants"
-from . import identifier_views, card_editors, removal, form_results
+from . import identifier_views, card_editors, removal, form_results, assignment_views
 urlpatterns = [
     path('staff/<int:participant_id>/cards/<str:card>/', card_editors.edit, name='profile-card-edit'),
     path("staff/<int:participant_id>/identifier/", identifier_views.edit, name="identifier-edit"),
@@ -72,6 +72,8 @@ urlpatterns = [
     path("staff/directory/<int:participant_id>/records/<str:kind>/<int:object_id>/restore/", workspace_views.record_archive, {"restore": True}, name="record-restore"),
     path("staff/directory/<int:participant_id>/register/", workspace_views.register_person, name="register-person"),
     path("staff/directory/<int:participant_id>/review/", participant_review_views.participant_review, name="staff-participant-review"),
+    path("staff/assignments/assign/", assignment_views.assign_people, name="assign-people"),
+    path("staff/directory/<int:participant_id>/assignment/", assignment_views.person_assignment, name="person-assignment"),
     path("staff/directory/", staff_directory_views.staff_directory, name="staff-directory"),
     path("staff/directory/<str:participant_id>/", staff_directory_views.staff_profile, name="staff-profile"),
     path("register/", registration_views.registration_start, name="registration-start"),

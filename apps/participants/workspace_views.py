@@ -29,6 +29,7 @@ from .staff_directory_views import _staff_workspace_context
 from .participant_review_views import can_view_participant_reviews
 from .verification_services import can_view_qualification_approvals
 from apps.event_reports.activity import activity_sources
+from apps.accounts.roles import manager
 
 PAGE_SIZE = 25
 
@@ -58,6 +59,7 @@ def context(request, **extra):
         "can_view_verification": can_view_qualification_approvals(request.user),
         "can_view_events": request.user.has_perm("events.view_event"),
         "can_register_person": request.user.has_perms(("events.add_eventregistration", "events.view_eventregistration")),
+        "can_assign_people": manager(request.user),
     })
     from apps.recruiting.access import fresh_staff
     try:
@@ -137,6 +139,13 @@ def profile(request, participant_id):
         raise PermissionDenied
     ctx = context(request, participant=person, display_name=person.preferred_name or person.first_name,
         page_title=str(person), section=section, alias_count=len(member_ids)-1, active_participant_tab="directory")
+    from .assignments import current_for, days_left, staff_name
+    assignment = current_for(person.pk)
+    ctx["assignment"] = assignment
+    if assignment:
+        ctx["assignment_name"] = staff_name(assignment.assigned_to)
+        ctx["assignment_mine"] = assignment.assigned_to_id == request.user.pk
+        ctx["assignment_days_left"] = days_left(assignment)
     from apps.crm.navigation import previous
     ctx["crm_previous_url"] = previous(request)
     from apps.crm.presentation import participant_navigation
