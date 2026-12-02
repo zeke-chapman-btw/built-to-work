@@ -14,8 +14,8 @@
 <div class="pv-device pv-device-{{ size }}" data-device data-w="{{ device.1 }}" data-h="{{ device.2 }}"><div class="pv-phone-bezel" style="width:{{ device.1 }}px;height:{{ device.2 }}px"><iframe title="Participant screen preview" src="{% url 'participants:intake-config-preview-screen' version.pk %}?screen={{ screen }}&amp;persona={{ persona }}&amp;size={{ size }}" loading="eager"></iframe></div></div>
 {% if size != 'phone' %}<p class="qb-muted pv-size-note">Shown smaller to fit your screen. The layout is what a {{ size }} sees.</p>{% endif %}</div></div>
 <script>(function(){var box=document.querySelector('[data-device]');if(!box)return;var inner=box.firstElementChild,w=+box.dataset.w,h=+box.dataset.h;
-function fit(){var avail=box.parentElement.getBoundingClientRect().width,k=Math.min(1,avail/(w+28));inner.style.transform='scale('+k+')';box.style.width=((w+28)*k)+'px';box.style.height=((h+28)*k)+'px';}
-fit();window.addEventListener('resize',fit);})();</script>
+function fit(){box.style.width='0px';var avail=box.parentElement.getBoundingClientRect().width,k=Math.min(1,avail/(w+28));inner.style.transform='scale('+k+')';box.style.width=((w+28)*k)+'px';box.style.height=((h+28)*k)+'px';}
+fit();window.addEventListener('load',fit);window.addEventListener('resize',fit);})();</script>
 </div></div>
 <style>
 .pv-flow .pv-flow-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start;margin:12px 0}
