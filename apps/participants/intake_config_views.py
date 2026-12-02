@@ -438,6 +438,22 @@ def _example_answers(persona):
 
 
 SCREENS = [("welcome", "Welcome")] + [(str(n), f"{n}. {name}") for n, name in UI_STEP_NAMES.items()] + [("finish", "Finish")]
+# Preview sizes: label, width and height of the screen in pixels.
+DEVICE_SIZES = {"phone": ("Phone", 390, 800), "tablet": ("Tablet", 820, 1100), "computer": ("Computer", 1280, 900)}
+
+
+def _preview_screens(version):
+    """The screens in the order this form shows them (the website form has no consent page
+    and may skip the welcome screen)."""
+    from .intake_screens import public_screens
+    skip_welcome = bool(public_screens(version).get("welcome_skip"))
+    light = bool(getattr(version.form, "consent_at_submit", False))
+    steps = [n for n in UI_STEP_NAMES if not (light and n == 2)]
+    result = [] if skip_welcome else [("welcome", "Welcome")]
+    for shown, n in enumerate(steps, start=1):
+        label = UI_STEP_NAMES[n] + (" + how to get updates" if light and n == 5 else "")
+        result.append((str(n), f"{shown}. {label}"))
+    return result + [("finish", "Finish")]
 
 
 @admin_page
@@ -446,15 +462,20 @@ def preview(request, version_id):
     """Phone-sized preview of the whole sign-up: welcome, every step and the finish screen."""
     version = get_object_or_404(RegistrationFormVersion.objects.select_related("form"),
                                pk=version_id, form__is_smart_intake=True)
-    screen = request.GET.get("screen") or request.GET.get("step") or "welcome"
-    if screen not in dict(SCREENS):
-        screen = "welcome"
+    screens = _preview_screens(version)
+    screen = request.GET.get("screen") or request.GET.get("step") or screens[0][0]
+    if screen == "2" and getattr(version.form, "consent_at_submit", False):
+        screen = "3"  # the website form has no consent page
+    if screen not in dict(screens):
+        screen = screens[0][0]
+    size = request.GET.get("size") if request.GET.get("size") in DEVICE_SIZES else "phone"
     persona = request.GET.get("persona", "alex")
     if persona not in PERSONAS:
         persona = "alex"
     others = version.form.versions.exclude(pk=version.pk).filter(status__in=["draft", "published"]).order_by("-version")
     return render(request, "participants/intake_config_preview.html", context(request,
-        page_title="Preview — " + version.form.name, version=version, screen=screen, screens=SCREENS,
+        page_title="Preview — " + version.form.name, version=version, screen=screen, screens=screens,
+        size=size, sizes=[(k, v[0]) for k, v in DEVICE_SIZES.items()], device=DEVICE_SIZES[size],
         persona=persona, personas=[(k, v[0]) for k, v in PERSONAS.items()], other_versions=others,
         can_edit_wording=version.form.is_active, latest=_latest(version.form)))
 

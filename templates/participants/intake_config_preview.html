@@ -7,10 +7,15 @@
 {% if can_edit_wording %}<a class="button secondary" data-record-editor href="{% url 'participants:intake-config-wording' version.form_id %}">Edit welcome &amp; finish wording</a>{% endif %}<a class="button secondary" href="{% url 'participants:intake-config-detail' version.form_id %}">Edit questions</a></div></header>
 {% if version.status != 'draft' and latest.status == 'draft' %}<p class="btw-inline-notice">You're looking at the published version. There's a newer draft — <a href="{% url 'participants:intake-config-preview' latest.pk %}?screen={{ screen }}&amp;persona={{ persona }}">see the draft</a>.</p>{% elif version.status == 'draft' %}<p class="btw-inline-notice">This is a draft. The public won't see these changes until you publish it on the form page.</p>{% endif %}
 <div class="pv-flow-grid">
-<nav class="pv-flow-steps card" aria-label="Sign-up screens"><h3>Screens</h3><ol>{% for key, label in screens %}<li><a href="?screen={{ key }}&amp;persona={{ persona }}"{% if key == screen %} aria-current="step"{% endif %}>{{ label }}</a></li>{% endfor %}</ol>
-<h3>Example person</h3><div class="pv-flow-people">{% for key, label in personas %}<a href="?screen={{ screen }}&amp;persona={{ key }}"{% if key == persona %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</div>
-<p class="qb-muted pv-flow-note">Questions that depend on earlier answers show or hide the same way they do for participants. The consent step shows the current approved consent.</p></nav>
-<div class="pv-phone"><div class="pv-phone-bezel"><iframe title="Participant screen preview" src="{% url 'participants:intake-config-preview-screen' version.pk %}?screen={{ screen }}&amp;persona={{ persona }}" loading="eager"></iframe></div></div></div>
+<nav class="pv-flow-steps card" aria-label="Sign-up screens"><h3>Screens</h3><ol>{% for key, label in screens %}<li><a href="?screen={{ key }}&amp;persona={{ persona }}&amp;size={{ size }}"{% if key == screen %} aria-current="step"{% endif %}>{{ label }}</a></li>{% endfor %}</ol>
+<h3>Example person</h3><div class="pv-flow-people">{% for key, label in personas %}<a href="?screen={{ screen }}&amp;persona={{ key }}&amp;size={{ size }}"{% if key == persona %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</div>
+<p class="qb-muted pv-flow-note">Questions that depend on earlier answers show or hide the same way they do for participants.{% if not version.form.consent_at_submit %} The consent step shows the current approved consent.{% endif %}</p></nav>
+<div class="pv-phone"><div class="pv-sizes" role="group" aria-label="Screen size">{% for key, label in sizes %}<a href="?screen={{ screen }}&amp;persona={{ persona }}&amp;size={{ key }}"{% if key == size %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</div>
+<div class="pv-device pv-device-{{ size }}" data-device data-w="{{ device.1 }}" data-h="{{ device.2 }}"><div class="pv-phone-bezel" style="width:{{ device.1 }}px;height:{{ device.2 }}px"><iframe title="Participant screen preview" src="{% url 'participants:intake-config-preview-screen' version.pk %}?screen={{ screen }}&amp;persona={{ persona }}&amp;size={{ size }}" loading="eager"></iframe></div></div>
+{% if size != 'phone' %}<p class="qb-muted pv-size-note">Shown smaller to fit your screen. The layout is what a {{ size }} sees.</p>{% endif %}</div></div>
+<script>(function(){var box=document.querySelector('[data-device]');if(!box)return;var inner=box.firstElementChild,w=+box.dataset.w,h=+box.dataset.h;
+function fit(){var avail=box.parentElement.clientWidth,k=Math.min(1,avail/(w+28));inner.style.transform='scale('+k+')';box.style.width=((w+28)*k)+'px';box.style.height=((h+28)*k)+'px';}
+fit();window.addEventListener('resize',fit);})();</script>
 </div></div>
 <style>
 .pv-flow .pv-flow-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start;margin:12px 0}
@@ -25,8 +30,14 @@
 .pv-flow .pv-flow-steps a[aria-current]{background:#fde2e4;color:#b3141f;font-weight:600}
 .pv-flow .pv-flow-people{display:grid;gap:4px;margin-bottom:12px}.pv-flow .pv-flow-note{font-size:12px;margin:0}
 .pv-flow .pv-phone{display:flex;flex-direction:column;align-items:center}
-.pv-flow .pv-phone-bezel{width:402px;max-width:100%;height:820px;border-radius:44px;background:#111;padding:14px;box-shadow:0 10px 30px #0002}
+.pv-flow .pv-phone-bezel{box-sizing:content-box;border-radius:44px;background:#111;padding:14px;box-shadow:0 10px 30px #0002;transform-origin:top left}
+.pv-flow .pv-device{position:relative;overflow:visible}
+.pv-flow .pv-device-tablet .pv-phone-bezel{border-radius:30px}.pv-flow .pv-device-computer .pv-phone-bezel{border-radius:14px;padding:14px 14px 14px}
+.pv-flow .pv-device-computer iframe,.pv-flow .pv-device-tablet iframe{border-radius:8px!important}
+.pv-flow .pv-sizes{display:inline-flex;border:1px solid #d0d5dd;border-radius:10px;overflow:hidden;margin-bottom:14px}
+.pv-flow .pv-sizes a{padding:8px 16px;font-size:14px;color:#252830;text-decoration:none;border-right:1px solid #d0d5dd}.pv-flow .pv-sizes a:last-child{border-right:0}
+.pv-flow .pv-sizes a[aria-current]{background:#b3141f;color:#fff;font-weight:600}.pv-flow .pv-size-note{font-size:12px;margin:10px 0 0}
 .pv-flow .pv-phone-bezel iframe{width:100%;height:100%;border:0;border-radius:32px;background:#fff}
 .pv-flow .pv-phone-nav{display:flex;gap:8px;margin-top:12px}
-@media (max-width:900px){.pv-flow .pv-flow-grid{grid-template-columns:1fr}.pv-flow .pv-phone-bezel{height:700px}}
+@media (max-width:900px){.pv-flow .pv-flow-grid{grid-template-columns:1fr}}
 </style>{% endblock %}
