@@ -69,7 +69,9 @@ def _field(q):
         if q["type"] == "multiple_choice":
             return forms.MultipleChoiceField(choices=choices, widget=forms.CheckboxSelectMultiple, **common)
         if _as_buttons(q, choices):
-            return forms.ChoiceField(choices=choices, widget=forms.RadioSelect, **common)
+            # Let long answers like "Expired/suspended" wrap after the slash, not mid-word.
+            return forms.ChoiceField(choices=[(v, str(label).replace("/", "/\u200b")) for v, label in choices],
+                                     widget=forms.RadioSelect, **common)
         return forms.ChoiceField(choices=[("", "Choose an option")] + choices, **common)
     if q["type"] == "consent":
         return forms.BooleanField(**common)
