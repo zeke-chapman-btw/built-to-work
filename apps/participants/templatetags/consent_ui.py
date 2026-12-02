@@ -38,6 +38,22 @@ def _inline(text):
     return text.replace("\n", "<br>")
 
 
+def _looks_like_heading(block):
+    if "\n" in block or len(block) > 70 or "**" in block:
+        return False
+    if block[-1:] in ".,;:!?)" or not block[:1].isupper():
+        return False
+    words = block.split()
+    long_words = [w for w in words if len(w) > 3]
+    title_case = not long_words or sum(w[:1].isupper() for w in long_words) / len(long_words) >= 0.6
+    return 0 < len(words) <= 12 and title_case and "@" not in block and ".com" not in block.lower()
+
+
+def _lead_label(html):
+    """'NOTICE: We may…' → bold 'NOTICE:'. Only an all-capitals word or two before a colon."""
+    return re.sub(r"^([A-Z][A-Z ]{2,30}:)", r"<strong>\1</strong>", html)
+
+
 @register.filter
 def consent_text(value):
     blocks = re.split(r"\n\s*\n", (value or "").replace("\r\n", "\n").strip())
@@ -80,7 +96,10 @@ def consent_text(value):
             html.append(f"<h3>{_inline(block[3:])}</h3>")
         elif block.startswith("# "):
             html.append(f"<h3>{_inline(block[2:])}</h3>")
+        elif _looks_like_heading(block):
+            # Older documents have no marks: a short title line on its own ("Introduction") shows as a heading.
+            html.append(f"<h3>{_inline(block)}</h3>")
         else:
-            html.append(f"<p>{_inline(block)}</p>")
+            html.append(f"<p>{_lead_label(_inline(block))}</p>")
     flush()
     return mark_safe("".join(html))

@@ -445,14 +445,11 @@ def _schedule_rows(event):
         rows.append(dict(date=event.setup_date, label="Setup day", open="", staff=f"Arrive {event.staff_arrival_time:%-I:%M %p}" if event.staff_arrival_time else ""))
     day = start.date()
     staff = f"{event.daily_start_time:%-I:%M %p} – {event.daily_end_time:%-I:%M %p}" if event.daily_start_time and event.daily_end_time else ""
-    arrive_first_day = event.staff_arrival_time and (not event.setup_date or event.setup_date >= start.date())
     while day <= end.date() and len(rows) < 40:
         first, last = day == start.date(), day == end.date()
         opens = f"{start:%-I:%M %p}" if first else ""
         closes = f"{end:%-I:%M %p}" if last else ""
         day_staff = staff
-        if first and arrive_first_day:  # set-up on the event's first day: show when staff arrive
-            day_staff = " · ".join(x for x in (f"Arrive {event.staff_arrival_time:%-I:%M %p}", staff) if x)
         rows.append(dict(date=day, label="Setup + event day" if event.setup_date == day else "Event day", open=(opens + " – " + closes) if opens and closes else (("Opens " + opens) if opens else ("Closes " + closes) if closes else ""), staff=day_staff))
         day += timedelta(days=1)
     if event.return_date and event.return_date > end.date():

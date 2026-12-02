@@ -211,8 +211,8 @@ class EventManagement9BTests(TestCase):
         self.assertEqual(response.status_code,403); event.refresh_from_db(); self.assertEqual(event.status,'draft')
 
 
-class SameDaySetupArrivalTests(TestCase):
-    def test_arrival_shows_on_the_event_day(self):
+class StaffHoursRowTests(TestCase):
+    def test_staff_column_shows_staff_hours_like_event_hours(self):
         from datetime import date, time
         from apps.events.models import Event
         from apps.events.views import _schedule_rows
@@ -221,5 +221,5 @@ class SameDaySetupArrivalTests(TestCase):
                       daily_start_time=time(7, 0), daily_end_time=time(16, 0))
         rows = _schedule_rows(event)
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0]["staff"], "Arrive 7:00 AM · 7:00 AM – 4:00 PM")
+        self.assertEqual(rows[0]["staff"], "7:00 AM – 4:00 PM")
         self.assertEqual(rows[0]["open"], "8:00 AM – 3:00 PM")

@@ -140,3 +140,48 @@ html.reg-embedded .intake-page .intake-step-count{font-size:15px}
 html.reg-embedded .intake-page .button{font-size:25px;min-height:52px;padding:12px 26px}
 html.reg-embedded .intake-page .field div label,html.reg-embedded .intake-page .field ul label{font-size:17px}
 }
+
+/* ---- Dec 2: roomier form, choice tiles, clearer consent and opt-ins ---- */
+.intake-page .field label{font-size:16px}
+.intake-page .field input,.intake-page .field select,.intake-page .field textarea{font-size:17px;min-height:50px}
+/* Checkbox and radio questions: options as tiles that fill the width (several per row on wider screens) */
+.intake-page .field>div[id]:has(>div>label>input[type=checkbox]),.intake-page .field>div[id]:has(>div>label>input[type=radio]){display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:6px}
+.intake-page .field>div[id]>div>label:has(input[type=checkbox]),.intake-page .field>div[id]>div>label:has(input[type=radio]){display:flex;align-items:center;gap:10px;min-height:50px;height:100%;margin:0;padding:10px 14px;border:1px solid #d0d5dd;border-radius:10px;background:#fff;font-weight:500;cursor:pointer;line-height:1.3}
+.intake-page .field>div[id]>div>label:has(input:checked){border-color:#d71936;background:#fdf1f2;box-shadow:0 0 0 1px #d71936}
+.intake-page .field>div[id]>div>label:hover{border-color:#98a2b3}
+.intake-page .field input[type=checkbox],.intake-page .field input[type=radio]{width:20px;height:20px;min-height:20px;padding:0;margin:0!important;accent-color:#d71936;flex-shrink:0}
+/* The "I agree" box */
+.intake-page .field .consent-agreement{align-items:center;gap:12px;margin:0;font-weight:600;cursor:pointer}
+.intake-page .field .consent-agreement input{width:22px;height:22px;min-height:22px}
+.intake-consent-page .consent-copy h3{font-family:var(--font-interface);font-size:18px;font-weight:700;margin:22px 0 8px}
+.intake-consent-page .consent-copy h4{font-family:var(--font-interface);font-size:16px;font-weight:700;margin:16px 0 6px}
+/* Optional email/text sign-up */
+.intake-page .marketing-optin{margin-top:8px}
+.intake-page .optin-title{font-family:var(--font-interface);font-size:18px;font-weight:700;margin:0 0 10px}
+.intake-page .optin-title span{display:block;font-size:14px;font-weight:400;color:#667085;margin-top:2px}
+.intake-page .optin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.intake-page .optin{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border:1px solid #d0d5dd;border-radius:10px;background:#fff;cursor:pointer;margin:0}
+.intake-page .optin:has(input:checked){border-color:#d71936;background:#fdf1f2;box-shadow:0 0 0 1px #d71936}
+.intake-page .optin input{width:22px;height:22px;min-height:22px;margin:2px 0 0!important;padding:0;accent-color:#d71936;flex-shrink:0}
+.intake-page .optin strong{display:block;font-size:17px;margin-bottom:3px}
+.intake-page .optin small{display:block;font-size:14px;line-height:1.45;color:#475467;font-weight:400}
+/* Finish screen */
+.intake-page .done-check{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:#dcfce7;color:#15803d;display:grid;place-items:center;font-size:34px;font-weight:700}
+.intake-page .done-steps{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:12px;text-align:left}
+.intake-page .done-steps li{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;border:1px solid #e4e7ec;border-radius:10px;background:#fff}
+.intake-page .done-steps b{flex:0 0 30px;height:30px;border-radius:50%;background:#d71936;color:#fff;display:grid;place-items:center;font-size:15px}
+.intake-page .done-steps strong{display:block;font-size:16px}
+.intake-page .done-steps span{font-size:15px;color:#475467}
+.intake-page .done-links{margin:18px 0 0;font-size:15px;text-align:center}
+.intake-page .done-links a{color:#b4152f;font-weight:600}
+@media(min-width:700px){
+html.reg-embedded .intake-page .field label{font-size:18px}
+html.reg-embedded .intake-page .field input,html.reg-embedded .intake-page .field select,html.reg-embedded .intake-page .field textarea{font-size:19px;min-height:56px}
+html.reg-embedded .intake-page .field>div[id]>div>label{font-size:18px;min-height:56px}
+html.reg-embedded .intake-page .field .muted,html.reg-embedded .intake-page .optin small{font-size:16px}
+html.reg-embedded .intake-page .optin strong{font-size:19px}
+html.reg-embedded .intake-page .optin-title{font-size:21px}
+html.reg-embedded .intake-consent-page .consent-copy{font-size:17px}
+html.reg-embedded .intake-page .field .consent-agreement{font-size:18px}
+html.reg-embedded .intake-page .intake-step-heading h1{font-size:40px}
+}
