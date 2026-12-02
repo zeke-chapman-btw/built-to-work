@@ -32,3 +32,26 @@ def page_help(context):
         except Exception:
             found = None  # never break a page over a help link
     return {"found": found}
+
+
+@register.simple_tag(takes_context=True)
+def help_nav_counts(context):
+    """Counts for the Help tabs: open questions and new feedback (only for people who handle them)."""
+    request = context.get("request")
+    user = getattr(request, "user", None)
+    if not user or not user.is_staff:
+        return {}
+    from apps.training.help_requests import _can_handle
+    from apps.training.models import Feedback, HelpRequest
+    can = _can_handle(user)
+    out = {"can_handle": can}
+    if can:
+        out["questions_open"] = HelpRequest.objects.filter(handled_at__isnull=True).count()
+    if user.is_superuser or _is_manager(user):
+        out["feedback_new"] = Feedback.objects.filter(done_at__isnull=True).count()
+    return out
+
+
+def _is_manager(user):
+    from apps.accounts.roles import manager
+    return manager(user)

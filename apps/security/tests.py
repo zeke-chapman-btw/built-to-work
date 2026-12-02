@@ -151,7 +151,7 @@ class HelpTests(TestCase):
     def test_help_page_and_menu_link(self):
         user = get_user_model().objects.create_superuser(username="hp-admin", password="x-test-only")
         self.client.force_login(user, backend=BACKEND)
-        page = self.client.get(reverse("security:help"))
+        page = self.client.get(reverse("security:help-basics"))
         self.assertContains(page, "Getting started")
         self.assertContains(page, "Adding a staff member")
         self.assertContains(self.client.get(reverse("internal:home")), reverse("security:help"))

@@ -48,10 +48,10 @@ class HomeDashboardPolishTests(TestCase):
             self.assertTrue(any(child['tag'] == 'svg' and child['attrs'].get('aria-hidden') == 'true' for child in link['children']))
         self.assertEqual([n['attrs']['href'] for n in links], [n['url'] for n in self.response.context['primary_navigation'] if not n.get('bottom') and not n.get('gear')])
         self.assertNotContains(self.response, 'nav-icon')
-        gear = self.markup.with_class('settings-gear')
+        gear = self.markup.with_class('sidebar-settings')
         self.assertEqual(len(gear), 1)
         self.assertEqual(gear[0]['attrs']['href'], reverse('internal:settings'))
-        self.assertEqual(gear[0]['attrs']['aria-label'], 'Settings')
+        self.assertContains(self.response, '<span class="nav-label">Settings</span>')
 
     def test_business_panel_headings_and_real_secondary_actions(self):
         headers = self.markup.with_class('hv2-head')

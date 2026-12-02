@@ -19,8 +19,8 @@
   </nav>
   <div class="sidebar-bottom">{% for item in shell.utility_links %}<a class="application-utility-link" href="{{ item.url }}">{{ item.label }}</a>{% endfor %}{% if shell.context_label %}<p class="application-context">{{ shell.context_label }}</p>{% endif %}{% if shell.switch_company %}<details class="application-company-switch"><summary>Switch company</summary>{% include 'customers/portal/switcher.html' %}</details>{% endif %}
     {% for item in shell.items %}{% if item.bottom %}<a class="nav-item sidebar-inbox{% if item.active %} active{% endif %}{% if item.count %} has-new{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{% ui_icon item.icon %}<span class="nav-label">{{ item.label }}</span>{% if item.count %}<span class="nav-count" aria-label="{{ item.count }} new">{% if item.count > 99 %}99+{% else %}{{ item.count }}{% endif %}</span>{% endif %}</a>{% endif %}{% endfor %}
-    <div class="sidebar-user"><span>{{ shell.account_label }}</span>{% if shell.account_url %}<a class="settings-gear{% if shell.account_active %} active{% endif %}" href="{{ shell.account_url }}" aria-label="{{ shell.account_link_label }}" title="{{ shell.account_link_label }}">{% ui_icon 'settings' %}</a>{% endif %}</div>
-    {% if shell.logout_url %}<form class="sign-out-form" method="post" action="{{ shell.logout_url }}">{% csrf_token %}<button class="sign-out" type="submit">{% ui_icon 'logout' %}<span>Sign Out</span></button></form>{% endif %}
+    {% if shell.account_url %}<a class="nav-item sidebar-settings{% if shell.account_active %} active{% endif %}" href="{{ shell.account_url }}"{% if shell.account_active %} aria-current="page"{% endif %}>{% ui_icon 'settings' %}<span class="nav-label">{{ shell.account_link_label }}</span></a>{% endif %}
+    <div class="sidebar-user"><span class="sidebar-name">{{ shell.account_label }}</span>{% if shell.logout_url %}<form class="sign-out-form" method="post" action="{{ shell.logout_url }}">{% csrf_token %}<button class="sign-out" type="submit">{% ui_icon 'logout' %}<span>Sign Out</span></button></form>{% endif %}</div>
   </div>
 </aside>
 <div class="main-column">

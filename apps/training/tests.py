@@ -215,7 +215,7 @@ class HandbookTests(TestCase):
         page = self.client.get(reverse("training:handbook"))
         for title in ("Payroll", "Billing", "Admin and setup", "Working an event"):
             self.assertContains(page, title)
-        self.assertContains(self.client.get("/help/"), "Workflow handbook")
+        self.assertContains(self.client.get("/help/"), ">Handbook</a>")
 
     def test_admin_edits_a_section_and_text_is_escaped(self):
         from apps.training.models import HandbookSection
@@ -273,7 +273,7 @@ class AskForHelpTests(TestCase):
         self.assertIn("How do I sign up", found[0].line)
         # A recruiter sees it and marks it handled; then the reminder stops.
         self.client.force_login(self.recruiter, backend=BACKEND)
-        self.assertContains(self.client.get("/help/"), "Help questions waiting")
+        self.assertContains(self.client.get("/help/"), "Questions<span class=\"hn-count\">1</span>")
         self.assertContains(self.client.get(reverse("training:help-requests")), "How do I sign up for an event?")
         self.client.post(reverse("training:help-request-handled", args=[item.pk]))
         item.refresh_from_db(); self.assertIsNotNone(item.handled_at)
@@ -327,3 +327,52 @@ class ParticipantJourneyTests(TestCase):
     def test_unknown_diagram_name_stays_plain_text(self):
         from apps.training.handbook import render
         self.assertNotIn("<svg", str(render("[[diagram:nope]]")))
+
+
+class HelpTabsSearchFeedbackTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.staff = User.objects.create_user(username="help-staff", password="x-test-only", is_staff=True, first_name="Sam")
+        self.boss = User.objects.create_superuser(username="help-boss", password="x-test-only", email="b@example.test")
+
+    def login(self, user):
+        self.client.force_login(user, backend="django.contrib.auth.backends.ModelBackend")
+
+    def test_tabs_on_every_help_page(self):
+        self.login(self.boss)
+        for name in ("security:help", "security:help-basics", "training:handbook", "training:feedback", "training:help-requests", "security:help-search"):
+            page = self.client.get(reverse(name))
+            self.assertEqual(page.status_code, 200, name)
+            for tab in ("Guides", "Handbook", "Quick answers", "Feedback", 'name="q"'):
+                self.assertContains(page, tab, msg_prefix=name)
+
+    def test_quick_answers_moved_off_guides_page(self):
+        self.login(self.staff)
+        self.assertNotContains(self.client.get(reverse("security:help")), "Signing in</h3>")
+        self.assertContains(self.client.get(reverse("security:help-basics")), "Signing in</h3>")
+
+    def test_search_finds_quick_answers_and_handbook(self):
+        from apps.training.models import HandbookSection
+        HandbookSection.objects.update_or_create(slug="t-search", defaults={"title": "Mileage rules", "body": "How **mileage** is paid.",
+                                                                            "audiences": ["admin"], "published": True})
+        self.login(self.boss)
+        page = self.client.get(reverse("security:help-search"), {"q": "mileage"})
+        self.assertContains(page, "Mileage rules")
+        self.assertContains(page, "Quick answer")
+        self.assertContains(page, "<mark>")
+        self.assertContains(self.client.get(reverse("security:help-search"), {"q": "zzzznotthere"}), "Nothing found")
+
+    def test_feedback_sent_reviewed_and_answered(self):
+        from apps.training.models import Feedback
+        self.login(self.staff)
+        self.client.post(reverse("training:feedback"), {"kind": "problem", "message": "Payroll page is slow", "page": "Payroll"})
+        row = Feedback.objects.get()
+        self.assertEqual(row.name, "Sam")
+        page = self.client.get(reverse("training:feedback"))
+        self.assertNotContains(page, "Feedback from staff")
+        self.assertEqual(self.client.post(reverse("training:feedback-done", args=[row.pk])).status_code, 403)
+        self.login(self.boss)
+        self.assertContains(self.client.get(reverse("training:feedback")), "Payroll page is slow")
+        self.client.post(reverse("training:feedback-done", args=[row.pk]), {"response": "Sped it up"})
+        self.login(self.staff)
+        self.assertContains(self.client.get(reverse("training:feedback")), "Sped it up")

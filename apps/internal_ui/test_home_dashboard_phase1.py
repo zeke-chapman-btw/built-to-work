@@ -15,7 +15,7 @@ class Controls(HTMLParser):
         attrs = dict(attrs)
         if tag == 'button':
             self.buttons.append(attrs)
-        if tag == 'a' and 'settings-gear' in attrs.get('class', '').split():
+        if tag == 'a' and 'sidebar-settings' in attrs.get('class', '').split():
             self.gears.append(attrs)
 
 
@@ -51,7 +51,7 @@ class HomeDashboardPhaseOneTests(TestCase):
                 controls = Controls(); controls.feed(response.content.decode())
                 self.assertEqual(len(controls.gears), 1)
                 self.assertEqual(controls.gears[0]['href'], reverse('internal:settings'))
-                self.assertEqual(controls.gears[0]['aria-label'], 'Settings')
+                self.assertContains(response, '<span class="nav-label">Settings</span>')
                 self.assertNotContains(response, '>SETTINGS</span>')
                 self.assertContains(response, self.user.username)
                 if route != 'internal:home':

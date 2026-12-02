@@ -154,3 +154,26 @@ class HelpRequest(models.Model):
 
     def __str__(self):
         return f"{self.name or 'Someone'}: {self.message[:40]}"
+
+
+class Feedback(models.Model):
+    """Ideas, problems and suggestions from staff about the app (Help → Feedback)."""
+
+    KINDS = [("idea", "Idea or suggestion"), ("problem", "Something isn't working"), ("confusing", "Something is confusing"),
+             ("praise", "Something works well"), ("other", "Other")]
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="app_feedback")
+    name = models.CharField(max_length=160, blank=True)
+    kind = models.CharField(max_length=12, choices=KINDS, default="idea")
+    page = models.CharField(max_length=300, blank=True, help_text="Where in the app, if it's about one page.")
+    message = models.TextField(max_length=3000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    done_at = models.DateTimeField(null=True, blank=True)
+    done_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    response = models.TextField(blank=True, max_length=2000, help_text="What was done about it (they can see this).")
+
+    class Meta:
+        ordering = ("-created_at",)
+        default_permissions = ()
+
+    def __str__(self):
+        return f"{self.get_kind_display()} from {self.name or 'someone'}"

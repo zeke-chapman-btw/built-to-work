@@ -15,6 +15,8 @@ urlpatterns = [
     path("settings/security/copy-setup/", views.setup_copy, name="setup-copy"),
     path("settings/security/legal/<slug:slug>/", views.legal_edit, name="legal-edit"),
     path("help/", help_views.guide, name="help"),
+    path("help/quick-answers/", help_views.basics, name="help-basics"),
+    path("help/search/", help_views.search, name="help-search"),
     path("privacy/", views.legal, {"slug": "privacy"}, name="privacy"),
     path("terms/", views.legal, {"slug": "terms"}, name="terms"),
 ]
