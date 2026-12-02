@@ -6,13 +6,13 @@ from .models import MARKETING_WORDING, TEXT_MARKETING_WORDING
 
 
 @transaction.atomic
-def remember_choice(session, opted_in, texts=False):
+def remember_choice(session, opted_in, texts=False, email_wording=None, text_wording=None):
     from apps.participants.intake_models import IntakeSession
     row = IntakeSession.objects.select_for_update().get(pk=session.pk)
     now = timezone.now().isoformat()
     row.context = dict(row.context or {}, marketing_email={
-        "opt_in": bool(opted_in), "at": now if opted_in else "", "wording": MARKETING_WORDING},
-        marketing_texts={"opt_in": bool(texts), "at": now if texts else "", "wording": TEXT_MARKETING_WORDING})
+        "opt_in": bool(opted_in), "at": now if opted_in else "", "wording": email_wording or MARKETING_WORDING},
+        marketing_texts={"opt_in": bool(texts), "at": now if texts else "", "wording": text_wording or TEXT_MARKETING_WORDING})
     row.save(update_fields=["context"])
     session.context = row.context
 
@@ -31,7 +31,8 @@ def apply_choice(session_id):
     row = None
     if choice and choice.get("opt_in"):
         row = marketing.record_signup(participant=submission.participant, submission=submission,
-                                      agreed_at=parse_datetime(choice.get("at") or "") or timezone.now())
+                                      agreed_at=parse_datetime(choice.get("at") or "") or timezone.now(),
+                                      wording=choice.get("wording") or None)
     if texts and texts.get("opt_in"):
         row = row or marketing.current(submission.participant) or marketing.set_status(
             participant=submission.participant, status=MarketingConsent.Status.OFF, source=MarketingConsent.Source.SIGNUP,

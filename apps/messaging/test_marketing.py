@@ -258,3 +258,58 @@ class PortalInviteAfterChoiceTests(TestCase):
         session = self.run_signup(False)
         invite = PortalInvitation.objects.get(participant_id=session.submission.participant_id)
         self.assertEqual(invite.deliveries.count(), 0)
+
+
+class WebsiteFormAgreeAtSubmitTests(TestCase):
+    setUp = intake_ui.IntakeUI11BTests.setUp
+    answers = intake_ui.IntakeUI11BTests.answers
+    begin = intake_ui.IntakeUI11BTests.begin
+    step = intake_ui.IntakeUI11BTests.step
+
+    def run_light(self, email=False, text=False):
+        session, url = self.begin()
+        if session.channel != "online" or session.event_id:
+            self.skipTest("fixture is not a website sign-up")
+        form = session.form_version.form
+        form.consent_at_submit = True
+        form.save(update_fields=["consent_at_submit"])
+        self.assertEqual(self.step(session, url, 1).status_code, 302)
+        page = self.client.get(url)  # straight to the next questions: no consent page
+        self.assertContains(page, "Step 2 of 4")
+        self.assertNotContains(page, "consent-agreement")
+        self.assertRedirects(self.client.get(url + "?step=2"), url + "?step=3", fetch_redirect_response=False)
+        self.assertEqual(self.step(session, url, 3).status_code, 302)
+        self.assertEqual(self.step(session, url, 4).status_code, 302)
+        last = self.client.get(url)
+        self.assertContains(last, "Step 4 of 4")
+        self.assertContains(last, "How would you like to be updated about job openings")
+        self.assertContains(last, 'href="https://builttoworkusa.com/privacy-policy/" target="_blank"')
+        self.assertContains(last, ">Back</a>")
+        session.refresh_from_db()
+        self.assertIsNone(session.consent_accepted_at)  # not agreed until Submit
+        from apps.participants.intake_wizard import session_revision
+        answers = self.answers()
+        values = {q["key"]: answers[q["key"]] for q in self.version.snapshot["questions"] if q["step"] == 4 and q["key"] in answers}
+        values["revision"] = session_revision(session)
+        if email:
+            values["updates_email"] = "yes"
+        if text:
+            values["updates_text"] = "yes"
+        self.assertEqual(self.client.post(url + "?step=5", values).status_code, 302)
+        session.refresh_from_db()
+        self.assertEqual(session.state, "submitted")
+        self.assertIsNotNone(session.consent_accepted_at)
+        return session
+
+    def test_submit_records_agreement_and_choices(self):
+        from apps.participants.models import ConsentAcceptance
+        session = self.run_light(email=True, text=True)
+        self.assertTrue(ConsentAcceptance.objects.filter(submission=session.submission).exists())
+        row = MarketingConsent.objects.get()
+        self.assertEqual(row.status, "on")
+        self.assertIn("How would you like to be updated", row.wording)
+        self.assertTrue(row.texts)
+
+    def test_neither_box_means_no_news(self):
+        self.run_light()
+        self.assertFalse(MarketingConsent.objects.exists())

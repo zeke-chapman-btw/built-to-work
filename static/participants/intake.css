@@ -185,3 +185,6 @@ html.reg-embedded .intake-consent-page .consent-copy{font-size:17px}
 html.reg-embedded .intake-page .field .consent-agreement{font-size:18px}
 html.reg-embedded .intake-page .intake-step-heading h1{font-size:40px}
 }
+.intake-page .updates-final{margin-top:24px}
+.intake-page .submit-agree{margin:18px 0 0;font-size:15px;color:#475467}
+.intake-page .submit-agree a{color:#b4152f;font-weight:600}

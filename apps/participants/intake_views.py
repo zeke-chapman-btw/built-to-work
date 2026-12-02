@@ -154,6 +154,9 @@ def wizard(request, session_id):
         raise Http404
     if step not in UI_STEP_NAMES or step > current_ui_step(session):
         raise Http404
+    light = _consent_at_submit(session)
+    if light and step == 2:  # no separate consent page on this form
+        return redirect(reverse("participants:intake-session", kwargs={"session_id": session.pk}) + "?step=3")
     contract_step = contract_step_for(step)
     form = IntakeStepForm(request.POST if request.method == "POST" else None,
         contract=session.form_version.snapshot, step=contract_step, answers=session.answers,
@@ -164,6 +167,8 @@ def wizard(request, session_id):
             if step == 1:
                 session = save_personal_information(session=session, values=form.payload(),
                     expected_revision=request.POST.get("revision", ""))
+                if light:
+                    session = _pass_consent_page(session)
             else:
                 values = form.payload()
                 if step == 2:
@@ -177,6 +182,9 @@ def wizard(request, session_id):
                     from apps.messaging.intake import remember_choice
                     remember_choice(session, request.POST.get("marketing_email") == "yes",
                                     texts=request.POST.get("marketing_texts") == "yes")
+            if step == 5 and light:
+                session = _agree_at_submit(session, email=request.POST.get("updates_email") == "yes",
+                                           texts=request.POST.get("updates_text") == "yes")
             if step == 5:
                 complete_session(session_id=session.pk, actor=request.user)
                 from apps.messaging.intake import apply_choice
@@ -193,16 +201,60 @@ def wizard(request, session_id):
             return redirect("participants:intake-session", session_id=session.pk)
     return render(request, "participants/intake_step.html", {
         "session": session, "event": session.event, "form": form, "step": step,
-        "step_name": UI_STEP_NAMES[step], "progress": step * 20,
+        "step_name": UI_STEP_NAMES[step], "progress": (_shown_step(step, light) * 100) // (4 if light else 5),
+        "shown_step": _shown_step(step, light), "total_steps": 4 if light else 5, "consent_at_submit": light,
+        "privacy_url": PRIVACY_URL, "updates_question": UPDATES_QUESTION,
+        "updates_email_checked": bool((session.context or {}).get("marketing_email", {}).get("opt_in")),
+        "updates_text_checked": bool((session.context or {}).get("marketing_texts", {}).get("opt_in")),
         "questions": form.display_questions(), "experience_rows": form.display_rows(),
         "experience_question": form.experience_question,
         "event_fields": [form[name] for name in form.event_fields],
         "contract": session.form_version.snapshot,
         "prior_answers": session.answers, "revision": session_revision(session),
-        "previous_step": step - 1, "marketing_wording": _marketing_wording(),
+        "previous_step": 1 if (light and step == 3) else step - 1, "marketing_wording": _marketing_wording(),
         "marketing_checked": bool((session.context or {}).get("marketing_email", {}).get("opt_in")),
         "text_marketing_wording": _text_wording(),
         "texts_checked": bool((session.context or {}).get("marketing_texts", {}).get("opt_in"))})
+
+
+PRIVACY_URL = "https://builttoworkusa.com/privacy-policy/"
+UPDATES_QUESTION = "How would you like to be updated about job openings, upcoming events, and news from Built to Work?"
+
+
+def _consent_at_submit(session):
+    return bool(getattr(session.form_version.form, "consent_at_submit", False)) and session.channel == "online" and not session.event_id
+
+
+def _shown_step(step, light):
+    return step - 1 if light and step >= 3 else step
+
+
+def _pass_consent_page(session):
+    """Personal info saved: move on to step 2 without the consent page. The agreement itself is taken at Submit."""
+    from .intake_wizard import save_step, session_revision
+    consent_keys = [q["key"] for q in session.form_version.snapshot["questions"] if q["type"] == "consent"]
+    personal = {q["key"]: session.answers.get(q["key"]) for q in session.form_version.snapshot["questions"]
+                if q["step"] == 1 and q["type"] != "consent"}
+    session = save_step(session=session, step=1, values={**personal, **{key: True for key in consent_keys}},
+                        expected_revision=session_revision(session))
+    session.consent_accepted_at = None
+    session.context = dict(session.context, consent_at_submit=True)
+    session.save(update_fields=["consent_accepted_at", "context", "updated_at"])
+    return session
+
+
+def _agree_at_submit(session, *, email, texts):
+    """They pressed Submit under "By submitting, you agree to our Privacy Policy": that's when they agree."""
+    from django.utils import timezone as tz
+    from apps.messaging.intake import remember_choice
+    session.consent_accepted_at = tz.now()
+    session.context = dict(session.context, consent_at_submit=True,
+                           consent_wording=f"By submitting, you agree to our Privacy Policy ({PRIVACY_URL})")
+    session.save(update_fields=["consent_accepted_at", "context", "updated_at"])
+    remember_choice(session, email, texts=texts, email_wording=f"{UPDATES_QUESTION} Email",
+                    text_wording=f"{UPDATES_QUESTION} Text. Message frequency varies. Msg & data rates may apply. Reply STOP to opt out.")
+    session.refresh_from_db()
+    return session
 
 
 def _text_wording():

@@ -216,6 +216,12 @@ def detail(request, form_id):
     if request.method == "POST":
         try:
             action = request.POST.get("action")
+            if action == "consent_style":
+                model.consent_at_submit = request.POST.get("consent_at_submit") == "1"
+                model.save(update_fields=["consent_at_submit"])
+                messages.success(request, "Saved. " + ("Website sign-ups now agree with one line above Submit, and the news "
+                                 "question is on the last step." if model.consent_at_submit else "Website sign-ups now show the full consent page."))
+                return redirect("participants:intake-config-detail", form_id=model.pk)
             if action == "duplicate":
                 draft = duplicate_form(actor=request.user, source_version_id=latest.pk,
                                        name=request.POST.get("name"))

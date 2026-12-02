@@ -68,13 +68,16 @@ Pink boxes are sent automatically. Each one is listed, with its on/off switch an
 - **Online:** the sign-up form on the website (often from a Facebook or Google ad). If they came from an ad, the app records which one, so Insights can show where people come from.
 - **At an event:** they scan the QR code at the trailer and fill in the form on their phone. Some sign up ahead of time from the event's own sign-up page.
 
-### 2. The sign-up form (5 pages)
+### 2. The sign-up form
+**Website (4 pages):**
 1. **Personal information:** name, date of birth, email, phone, city, state.
-2. **Consent:** the terms they agree to (required), plus two optional boxes: job and event news **by email** and **by text**.
-3. **Education and employment.**
-4. **Trade interests and experience.**
-5. **Career preferences.**
-Answers save as they go. When they finish, they become a participant in the app (or are matched to their existing record).
+2. **Education and employment** (education is required).
+3. **Trade interests and experience.**
+4. **Career preferences**, then "How would you like to be updated…?" with **Email** and **Text** boxes (optional), and "By submitting, you agree to our Privacy Policy" above Submit. Pressing Submit is their agreement, recorded the same way as the consent page.
+
+**Events, including signing up ahead (5 pages):** the same pages, plus a **Consent** page after personal information with the full policy, the "I agree" box and the optional news-by-email and news-by-text boxes.
+
+Which way the website form works is set on the form's page in the form builder ("Agreement"). Answers save as they go. When they finish, they become a participant in the app (or are matched to their existing record).
 
 ### 3. If they stop partway
 - **Online, after page 1:** about a day later they get the **finish-your-sign-up email**, just once. Its "Continue my sign-up" link takes them back to where they left off, on any phone or computer, and works one time.

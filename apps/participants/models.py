@@ -143,6 +143,9 @@ class RegistrationForm(TimestampedModel):
     description = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
     is_smart_intake = models.BooleanField(default=False, editable=False)
+    # Instead of a separate consent page, one line above Submit ("By submitting, you agree to our Privacy Policy"),
+    # with the news question (email / text) on the last step. Recorded the same way as the consent page.
+    consent_at_submit = models.BooleanField(default=False)
     def save(self, *args, **kwargs):
         from .intake_model_guards import guard_form
         guard_form(self)

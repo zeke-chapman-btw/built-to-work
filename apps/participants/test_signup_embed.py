@@ -54,3 +54,17 @@ class JoinDateTests(TestCase):
         ParticipantAcquisition.objects.create(participant=person, channel="event", event=event)
         person.refresh_from_db()
         self.assertEqual(people_joined(person).date().isoformat(), "2026-08-01")
+
+
+class EducationUpdateTests(TestCase):
+    def test_education_required_without_prefer_not(self):
+        from apps.participants.education_update import updated_contract
+        from apps.participants.intake_contracts import validate_contract
+        from apps.participants.intake_defaults import recommended_contract
+        contract, changed = updated_contract(recommended_contract())
+        self.assertTrue(changed)
+        q = next(q for q in contract["questions"] if q["destination"] == "education_level")
+        self.assertTrue(q["required"])
+        self.assertNotIn("prefer_not", [o["value"] for o in q["options"]])
+        validate_contract(contract)
+        self.assertFalse(updated_contract(contract)[1])

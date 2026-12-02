@@ -42,10 +42,10 @@ def set_status(*, participant, status, source, actor=None, note="", wording="", 
     return row
 
 
-def record_signup(*, participant, submission, agreed_at):
+def record_signup(*, participant, submission, agreed_at, wording=None):
     """A ticked sign-up checkbox turns marketing email on. An unticked box changes nothing."""
     return set_status(participant=participant, status=ON, source=MarketingConsent.Source.SIGNUP,
-                      wording=MARKETING_WORDING, submission=submission, when=agreed_at,
+                      wording=wording or MARKETING_WORDING, submission=submission, when=agreed_at,
                       note="Ticked the marketing email box on the sign-up form.")
 
 
