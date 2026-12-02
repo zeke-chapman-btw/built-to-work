@@ -125,6 +125,8 @@ def project_intake(*, submission, target=None, is_new=False, actor=None):
         _record(person, destination, value, submission)
         changed.append(destination)
     career.intake_data = data
+    from .intake_derived import derive
+    derive(career, person)
     with intake_profile_write():
         person.full_clean()
         person.save()

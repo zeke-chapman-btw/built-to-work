@@ -34,6 +34,10 @@ def current_preferences(participant):
     words = ' '.join(str(employment['value']).casefold().split())
     if words in ('not recorded', 'unknown', '', 'other'):
         working = ''
+    elif 'student' in words:
+        working = 'Student'
+    elif words == 'retired':
+        working = 'Retired'
     elif any(w in words for w in ('unemployed', 'not working', 'not employed', 'retired', 'looking for work')) or words in ('student', 'none'):
         working = 'No'
     elif any(w in words for w in ('employed', 'working', 'full time', 'part time', 'self', 'contract', 'job')):
@@ -50,7 +54,15 @@ def current_preferences(participant):
         'relocation': ({'yes':'Yes','maybe':'Maybe','no':'No'}.get(row.relocation_preference,'Not recorded') if row and row.relocation_preference is not None else yes_no(row.willing_to_relocate if row else None)),
         'interest': interest,
         'historical_employment': career.employment_status if career else '',
-        'historical_availability': career.work_availability if career else ''}
+        'historical_availability': career.work_availability if career else '',
+        'start': career.work_availability if career else '',
+        'pay': _pay(career)}
+
+
+def _pay(career):
+    from apps.participants.intake_derived import PAY_LABEL
+    value = (career.intake_data or {}).get('desired_pay') if career else None
+    return PAY_LABEL.get(value, str(value).replace('_', ' ') if value else '')
 
 
 @transaction.atomic

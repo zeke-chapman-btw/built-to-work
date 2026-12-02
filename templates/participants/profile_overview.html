@@ -52,9 +52,12 @@
     <div><dt>Travel</dt><dd>{% if prefs and prefs.travel != 'Not recorded' %}{% ui_badge prefs.travel prefs.travel|people_answer_tone %}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
     <div><dt>Working now</dt><dd>{% if prefs.working %}<span title="{{ prefs.employment.value }}">{% ui_badge prefs.working prefs.working|people_answer_tone %}</span>{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
     <div><dt>Hours</dt><dd>{% if career.preferred_work_type %}{% ui_badge career.get_preferred_work_type_display|people_short_work 'neutral' %}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
+    <div><dt>Ready to start</dt><dd>{% if prefs.start %}{% ui_badge prefs.start 'neutral' %}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
+    <div><dt>Pay hoped for</dt><dd>{% if prefs.pay %}{% ui_badge prefs.pay 'neutral' %}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
     {% if current_priorities %}<div class="pv-pref-wide"><dt>What matters most</dt><dd><span class="pv-chip-list">{% for item in current_priorities|people_split %}{% ui_badge item 'neutral' %}{% endfor %}</span></dd></div>{% endif %}
     <div class="pv-pref-wide"><dt>Trades</dt><dd>{% if current_interests %}<span class="pv-chip-list">{% for trade in current_interests|people_split %}{% ui_badge trade 'info' %}{% endfor %}</span>{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
   </dl>
+  <p class="pv-card-foot" style="margin:10px 0 0;font-size:13px"><a href="?section=acquisition">See all of their sign-up answers →</a></p>
 </section>{% endwith %}
 </div>
 
