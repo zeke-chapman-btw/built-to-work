@@ -485,6 +485,10 @@ def preview_screen(request, version_id):
         step = 1
     if step not in UI_STEP_NAMES:
         step = 1
+    # Website form with the one-line agreement: no consent page, four steps, updates question at Submit.
+    light = bool(getattr(version.form, "consent_at_submit", False))
+    if light and step == 2:
+        step = 3
     answers = _example_answers(persona)
     consent = ConsentDocumentVersion.objects.filter(key="btw-intake", is_approved=True).order_by("-effective_at", "-version").first()
     form = IntakeStepForm(None, contract=version.snapshot, step=contract_step_for(step), answers=answers,
@@ -492,12 +496,16 @@ def preview_screen(request, version_id):
     fake_session = SimpleNamespace(consent_document=consent or SimpleNamespace(
         title="Consent", body="The approved consent text appears here. Add one under Operations → Consents."))
     from apps.messaging.models import MARKETING_WORDING, TEXT_MARKETING_WORDING
+    from .intake_views import PRIVACY_URL, UPDATES_QUESTION
     return render(request, "participants/intake_step.html", {**base, "text_marketing_wording": TEXT_MARKETING_WORDING,
         "session": fake_session, "form": form, "step": step, "step_name": UI_STEP_NAMES[step],
-        "progress": step * 20, "questions": form.display_questions(), "experience_rows": form.display_rows(),
+        "progress": ((step - 1 if light and step > 2 else step) * 100) // (4 if light else 5), "questions": form.display_questions(), "experience_rows": form.display_rows(),
         "experience_question": form.experience_question, "event_fields": [], "contract": version.snapshot,
-        "prior_answers": answers, "revision": "", "previous_step": step - 1,
-        "marketing_wording": MARKETING_WORDING})
+        "prior_answers": answers, "revision": "", "previous_step": (1 if light and step == 3 else step - 1),
+        "marketing_wording": "" if light else MARKETING_WORDING,
+        "shown_step": (step - 1 if light and step > 2 else step), "total_steps": 4 if light else 5,
+        "consent_at_submit": light, "updates_question": UPDATES_QUESTION, "privacy_url": PRIVACY_URL,
+        "updates_email_checked": light, "updates_text_checked": False})
 
 
 class ScreensForm(forms.Form):
