@@ -127,8 +127,10 @@ def profile(request, participant_id):
     permissions = {"source-event":"events.view_event", "documents": "participants.view_participantdocument", "qualifications": "participants.view_participantqualification",
                    "events": "events.view_eventregistration", "notes": "participants.view_participantnote",
                    "activity": "participants.view_participant_activity"}
-    if section not in ("overview", "relationship", "recruiting", "career", "qualifications", "documents", "assessments", "events", "source-event", "acquisition", "notes", "activity", "tasks"):
+    if section not in ("overview", "relationship", "recruiting", "career", "qualifications", "documents", "assessments", "events", "source-event", "acquisition", "signup-answers", "notes", "activity", "tasks"):
         raise Http404
+    if section == "signup-answers" and not request.user.has_perm("participants.view_registrationsubmission"):
+        raise PermissionDenied
     if section in permissions and not request.user.has_perm(permissions[section]):
         raise PermissionDenied
     if section == "notes" and not can_notes(request.user):

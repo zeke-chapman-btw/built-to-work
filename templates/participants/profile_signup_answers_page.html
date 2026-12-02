@@ -1,0 +1,9 @@
+<a class="ux-back pv-back" href="?section=overview">← Back to {{ display_name }}'s profile</a>
+{% if original_answers_allowed and original_submission %}
+<section class="card p3-reading-section pv-signup-page" aria-labelledby="signup-answers-title">
+  <header class="btw-panel-heading"><h2 id="signup-answers-title">Sign-up answers <small class="pv-card-updated">{{ original_submission.submitted_at|date:'M j, Y' }} · {% if original_submission.event %}{{ original_submission.event.name }}{% else %}Online{% endif %}</small></h2></header>
+  {% if original_submissions.paginator.count > 1 %}<form method="get" class="pv-signup-pick"><input type="hidden" name="section" value="signup-answers"><label for="signup-pick">Sign-up</label><select id="signup-pick" name="submission" onchange="this.form.submit()">{% for submission in original_submissions %}<option value="{{ submission.pk }}"{% if submission.pk == original_submission.pk %} selected{% endif %}>{{ submission.submitted_at|date:'M j, Y' }} · {% if submission.event %}{{ submission.event.name }}{% else %}Online{% endif %} · {{ submission.form_version.form.name }}</option>{% endfor %}</select><noscript><button class="button secondary">Show</button></noscript></form>{% endif %}
+  <dl class="pv-answer-grid">{% for answer in original_answer_rows %}<div><dt>{{ answer.label }}</dt><dd>{{ answer.value|default_if_none:'Not answered'|linebreaksbr }}</dd></div>{% empty %}<div><dt>Answers</dt><dd>No answers were kept with this sign-up.</dd></div>{% endfor %}</dl>
+</section>
+{% elif original_answers_allowed %}<section class="card"><p>No sign-up answers on file for this person.</p></section>
+{% else %}<section class="card"><p>Sign-up answers are limited to staff who can see form submissions.</p></section>{% endif %}

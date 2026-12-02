@@ -282,3 +282,11 @@ class ProfileFollowupTests(EmployerFixtures, TestCase):
         self.assertTrue(response.context['timeline'])
         self.assertTrue(all(row['actor_group']=='staff' for row in response.context['timeline']))
         self.assertNotContains(response,'Stored identity retained')
+
+
+class SignupAnswersPageTests(TestCase):
+    def test_hours_not_shortened(self):
+        from pathlib import Path
+        body = (Path(__file__).resolve().parents[2] / "templates/participants/profile_overview.html").read_text()
+        self.assertNotIn("people_short_work", body)
+        self.assertIn('href="?section=signup-answers"', body)

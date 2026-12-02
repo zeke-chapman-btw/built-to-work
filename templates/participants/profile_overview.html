@@ -56,7 +56,7 @@
     <div><dt>Looking</dt><dd>{% if prefs and prefs.interest != 'Not recorded' %}{% ui_badge prefs.interest prefs.interest|people_answer_tone %}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
     <div><dt>Travel</dt><dd>{% if prefs and prefs.travel != 'Not recorded' %}{% ui_badge prefs.travel prefs.travel|people_answer_tone %}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
     <div><dt>Working now</dt><dd>{% if prefs.working %}<span title="{{ prefs.employment.value }}">{% ui_badge prefs.working prefs.working|people_answer_tone %}</span>{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
-    <div><dt>Hours</dt><dd>{% if career.preferred_work_type %}{% ui_badge career.get_preferred_work_type_display|people_short_work 'neutral' %}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
+    <div><dt>Hours</dt><dd>{% if career.preferred_work_type %}{% ui_badge career.get_preferred_work_type_display 'neutral' %}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
     <div><dt>Ready to start</dt><dd>{% if prefs.start %}{% ui_badge prefs.start 'neutral' %}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
     <div><dt>Pay hoped for</dt><dd>{% if prefs.pay %}{% ui_badge prefs.pay 'neutral' %}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</dd></div>
     {% if current_priorities %}<div class="pv-pref-wide"><dt>What matters most</dt><dd><span class="pv-chip-list">{% for item in current_priorities|people_split %}{% ui_badge item 'neutral' %}{% endfor %}</span></dd></div>{% endif %}
@@ -117,15 +117,14 @@
 {% endif %}
 
 
-{% if original_answers_allowed and original_submission %}
-<section id="profile-signup-answers" tabindex="-1" class="card p3-reading-section pv-signup-answers" aria-labelledby="profile-signup-answers-title">
-  <header class="btw-panel-heading"><h2 id="profile-signup-answers-title">Sign-up answers <small class="pv-card-updated">{{ original_submission.submitted_at|date:'M j, Y' }}{% if original_submission.event %} · {{ original_submission.event.name }}{% else %} · Online{% endif %}</small></h2><a href="?section=acquisition">All sign-ups</a></header>
-  <dl class="pv-answer-grid">{% for answer in original_answer_rows|slice:':12' %}<div><dt>{{ answer.label }}</dt><dd>{{ answer.value|default_if_none:'Not answered'|linebreaksbr }}</dd></div>{% endfor %}</dl>
-  {% if original_answer_rows|length > 12 %}<details class="pv-answer-more"><summary>Show all {{ original_answer_rows|length }} answers</summary><dl class="pv-answer-grid">{% for answer in original_answer_rows|slice:'12:' %}<div><dt>{{ answer.label }}</dt><dd>{{ answer.value|default_if_none:'Not answered'|linebreaksbr }}</dd></div>{% endfor %}</dl></details>{% endif %}
-</section>
-{% endif %}
 </div>
 <div class="pv-side">
+{% if original_answers_allowed and original_submission %}
+<a id="profile-signup-answers" class="card pv-signup-link" href="?section=signup-answers">
+  <span class="pv-signup-link-text"><strong>Sign-up answers</strong><span>{{ original_answer_rows|length }} answers · {{ original_submission.submitted_at|date:'M j, Y' }} · {% if original_submission.event %}{{ original_submission.event.name }}{% else %}Online{% endif %}</span></span>
+  <span class="pv-signup-link-go" aria-hidden="true">→</span>
+</a>
+{% endif %}
 
 <section id="profile-qualifications" tabindex="-1" class="card p3-reading-section pv-qualifications" aria-labelledby="profile-qualifications-title">
   <header class="btw-panel-heading"><h2 id="profile-qualifications-title">Qualifications</h2>{% if can_view_qualifications %}<a data-profile-manager data-record-editor href="{% url 'participants:staff-participant-qualifications' participant.pk %}?from={{ directory_origin|urlencode }}&amp;return_to={{ request.get_full_path|urlencode }}" aria-label="Manage qualifications">Manage</a>{% endif %}</header>

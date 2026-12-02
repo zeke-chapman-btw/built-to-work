@@ -308,3 +308,15 @@ body.internal-app.has-participant-workspace.has-participants-pass3.has-participa
 .has-crm-ux-profile .pv-answer-more summary { cursor:pointer; font-weight:600; font-size:14px; color:#b4152f; min-height:36px; display:flex; align-items:center; }
 @media (max-width:760px) { .has-crm-ux-profile .pv-top-row.pv-top-two, .has-crm-ux-profile .pv-main .pv-pref-grid, .has-crm-ux-profile .pv-answer-grid { grid-template-columns:1fr; } }
 @media (min-width:761px) and (max-width:1100px) { .has-crm-ux-profile .pv-top-row.pv-top-two > :last-child { grid-column:auto; } .has-crm-ux-profile .pv-main .pv-pref-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+/* Sign-up answers: a small link card on the profile, full answers on their own page */
+.has-crm-ux-profile .pv-signup-link { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px; text-decoration:none; color:inherit; }
+.has-crm-ux-profile .pv-signup-link:hover { border-color:#d71936; }
+.has-crm-ux-profile .pv-signup-link-text { display:grid; gap:3px; min-width:0; }
+.has-crm-ux-profile .pv-signup-link-text strong { font-size:16px; }
+.has-crm-ux-profile .pv-signup-link-text span { font-size:13px; color:var(--muted); }
+.has-crm-ux-profile .pv-signup-link-go { font-size:20px; color:#b4152f; }
+.has-crm-ux-profile .pv-back { display:inline-block; margin:4px 0 12px; }
+.has-crm-ux-profile .pv-signup-page .pv-answer-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.has-crm-ux-profile .pv-signup-pick { display:flex; gap:10px; align-items:center; margin:0 0 14px; }
+@media (max-width:1100px) { .has-crm-ux-profile .pv-signup-page .pv-answer-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:760px) { .has-crm-ux-profile .pv-signup-page .pv-answer-grid { grid-template-columns:1fr; } }

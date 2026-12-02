@@ -66,8 +66,10 @@ def followup_context(request, ctx, members, sources):
     from apps.recruiting.preferences import current_preferences
     ctx['current_profile_preferences']=current_preferences(ctx['participant'])
     ctx['managed_card']=request.GET.get('card') if request.GET.get('card') in {'skills','education','work'} else 'all'
-    if ctx['section'] in {'overview','acquisition'}:
+    if ctx['section'] in {'overview','acquisition','signup-answers'}:
         ctx.update(original_answers(request,members))
+        if ctx['section']=='signup-answers':
+            ctx['original_query']='section=signup-answers'
     if ctx['section']=='career':
         ctx['work_history']=Paginator(ctx['work_history'],25).get_page(request.GET.get('page'))
     if ctx['section']=='activity':
