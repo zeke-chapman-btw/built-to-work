@@ -47,6 +47,7 @@ urlpatterns = [
     _app("apps.billing.urls", ""),
     _app("apps.onboarding.urls", ""),
     _app("apps.security.urls", ""),
+    _app("apps.backups.urls", ""),
     _app("apps.training.urls", ""),
     _app("apps.staffing.my_urls", "my/"),
     path("", home, name="home"),

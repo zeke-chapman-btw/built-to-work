@@ -98,6 +98,12 @@ RULES = (
      (True, True, True), {"roles": ["system_alerts"]}, "admins", "Action needed: {connection} isn't working", "{line}. Fix it in Settings → Connections."),
     ("messages_failing", "Admin", "Messages failing to send", "Daily summary at 5 PM when anything failed.", "", "messages_failing", "after", "0", False, 0, T(17),
      (True, True, True), {"roles": ["system_alerts"]}, "admins", "{count} messages didn't go out today", "Built to Work: {details}. Check Settings → Connections."),
+    ("hard_drive_backup", "Admin", "Monthly hard-drive backup", "30 days after the last backup download, then weekly until one is downloaded.",
+     "", "hard_drive_backup", "after", "30", False, 7, T(9), (True, True, False), {"roles": ["system_alerts"]}, "admins",
+     "Time for the monthly hard-drive backup", "{line} Download it in Settings → Backups and copy it to the backup drive."),
+    ("backup_failing", "Admin", "Nightly backup not working", "The morning after a backup fails or doesn't reach Google Drive.",
+     "", "backup_failing", "new", "", False, 0, T(8), (True, True, False), {"roles": ["system_alerts"]}, "admins",
+     "Action needed: the app's backup isn't working", "{line} Check Settings → Backups."),
 )
 
 

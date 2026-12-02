@@ -6,6 +6,8 @@ def post_worker_init(worker):
     start()
     from apps.messaging.runtime import start as start_messages
     start_messages()
+    from apps.backups.service import start as start_backups
+    start_backups()
 
 
 def worker_exit(server, worker):
@@ -13,3 +15,5 @@ def worker_exit(server, worker):
     stop()
     from apps.messaging.runtime import stop as stop_messages
     stop_messages()
+    from apps.backups.service import stop as stop_backups
+    stop_backups()
