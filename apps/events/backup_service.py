@@ -62,8 +62,15 @@ def create_database_backup(trailer: TrailerInstance) -> BackupRecord:
                 return recent
         with tempfile.TemporaryDirectory(prefix="btw-backup-", dir=root) as work:
             plain = Path(work) / "snapshot.sqlite3"
-            with sqlite3.connect(database_path) as source, sqlite3.connect(plain) as target_db:
-                source.backup(target_db)
+            # Copy through the app's own open connection, not by reopening the file by name:
+            # the name can be a SQLite URI (e.g. a shared in-memory database), which a plain
+            # sqlite3.connect() would treat as a new empty file.
+            connection.ensure_connection()
+            target_db = sqlite3.connect(plain)
+            try:
+                connection.connection.backup(target_db)
+            finally:
+                target_db.close()
             encrypted = cipher.encrypt(plain.read_bytes())
         name = f"{trailer.identity}-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{uuid4().hex}.fernet"
         destination = root / name
