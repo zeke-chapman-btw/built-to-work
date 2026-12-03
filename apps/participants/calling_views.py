@@ -159,6 +159,14 @@ def scorecard(request):
     from .models import Participant
     people = {p.pk: p for p in Participant.objects.filter(pk__in={r["participant_id"] for r in card["results"]})}
     results = [dict(r, person=people.get(r["participant_id"]), label=calling.RESULT_LABELS[r["kind"]]) for r in reversed(card["results"])]
+    show = request.GET.get("show", "")
+    if show not in dict(calling.LOG_KINDS):
+        show = ""
+    log_page = Paginator(calling.activity_log(staff.pk, monday, last, show), 50).get_page(request.GET.get("page"))
+    from .models import Participant as _P
+    log_people = {p.pk: p for p in _P.objects.filter(pk__in={e["participant_id"] for e in log_page.object_list})}
+    for entry in log_page.object_list:
+        entry["person"] = log_people.get(entry["participant_id"])
     calls = card["totals"]["calls"]
     paid = sum(card["totals"][k] for k, _ in calling.RESULTS)
     base = reverse("recruiting:calls-scorecard") + (f"?staff={staff.pk}&" if staff.pk != request.user.pk else "?")
@@ -170,7 +178,9 @@ def scorecard(request):
         per_ten=round(10 * paid / calls, 1) if calls else None,
         prev_url=base + "week=" + (monday - timedelta(days=7)).isoformat(),
         next_url=base + "week=" + (monday + timedelta(days=7)).isoformat() if monday + timedelta(days=7) <= timezone.localdate() else "",
-        own_list=staff.pk == request.user.pk, can_assign_people=manager(request.user))
+        own_list=staff.pk == request.user.pk, can_assign_people=manager(request.user),
+        log_page=log_page, show=show, log_kinds=calling.LOG_KINDS,
+        log_base=reverse("recruiting:calls-scorecard") + "?" + (f"staff={staff.pk}&" if staff.pk != request.user.pk else "") + f"week={monday.isoformat()}")
 
 
 # ---- results pay (step 4) --------------------------------------------------

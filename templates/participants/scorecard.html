@@ -9,11 +9,21 @@
   <h2 class="mc-card-title">By day</h2>
   <div class="btw-table-wrap"><table class="btw-table" data-record-table><thead><tr><th scope="col">Day</th>{% for key, label in activity_columns %}<th scope="col">{{ label }}</th>{% endfor %}{% for key, label in result_short %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
   <tbody>{% for day in card.days %}<tr><th scope="row">{{ day.day|date:'D M j' }}</th>{% for key, label in activity_columns %}<td>{{ day|get:key }}</td>{% endfor %}{% for key, label in result_columns %}<td>{% if day|get:key %}<strong>{{ day|get:key }}</strong>{% else %}0{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
-  <tfoot><tr><th scope="row">Week</th>{% for key, label in activity_columns %}<td>{{ card.totals|get:key }}</td>{% endfor %}{% for key, label in result_columns %}<td><strong>{{ card.totals|get:key }}</strong></td>{% endfor %}</tr></tfoot></table></div>
+  <tfoot><tr><th scope="row">Week</th>{% for key, label in activity_columns %}<td><a href="{{ log_base }}&amp;show={{ key }}#log">{{ card.totals|get:key }}</a></td>{% endfor %}{% for key, label in result_columns %}<td><a href="{{ log_base }}&amp;show=results#log"><strong>{{ card.totals|get:key }}</strong></a></td>{% endfor %}</tr></tfoot></table></div>
 </section>
 <section class="card">
   <h2 class="mc-card-title">Results this week</h2>
   {% if results %}<div class="btw-table-wrap"><table class="btw-table" data-record-table><thead><tr><th scope="col">When</th><th scope="col">Person</th><th scope="col">Result</th></tr></thead><tbody>{% for r in results %}<tr><td>{{ r.at|date:'D M j · g:i A' }}</td><td>{% if r.person %}<a href="{% url 'participants:staff-profile' r.person.pk %}">{{ r.person }}</a>{% else %}<span class="pv-unset">—</span>{% endif %}</td><td>{% ui_badge r.label 'success' %}</td></tr>{% endfor %}</tbody></table></div>
   {% else %}<div class="btw-empty-state"><strong>No results yet this week</strong><p>Culture Index surveys finished, resumes uploaded and certifications confirmed for people assigned to {% if own %}you{% else %}{{ staff_label }}{% endif %} show here.</p></div>{% endif %}
+</section>
+
+<section class="card" id="log">
+  <h2 class="mc-card-title">Activity log</h2>
+  <nav class="rc-setup mc-subnav mc-log-filter" aria-label="Show"><a href="{{ log_base }}#log"{% if not show %} aria-current="true"{% endif %}>Everything</a>{% for key, label in log_kinds %}<a href="{{ log_base }}&amp;show={{ key }}#log"{% if show == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}</nav>
+  {% if log_page.object_list %}<div class="btw-table-wrap"><table class="btw-table" data-record-table><thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col">Person</th><th scope="col">Details</th></tr></thead><tbody>
+  {% for e in log_page %}<tr><td>{{ e.at|date:'D M j · g:i A' }}</td><td>{% if e.kind == 'result' %}{% ui_badge e.label 'success' %}{% else %}{{ e.label }}{% endif %}</td><td>{% if e.person %}<a href="{% url 'participants:staff-profile' e.person.pk %}">{{ e.person }}</a>{% else %}<span class="pv-unset">—</span>{% endif %}</td><td>{% if e.detail and e.kind != 'result' %}{{ e.detail }}{% else %}<span class="pv-unset">—</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if log_page.has_other_pages %}<nav class="mc-pages" aria-label="Log pages">{% if log_page.has_previous %}<a class="button secondary" href="{{ log_base }}{% if show %}&amp;show={{ show }}{% endif %}&amp;page={{ log_page.previous_page_number }}#log">← Newer</a>{% endif %}<span>Page {{ log_page.number }} of {{ log_page.paginator.num_pages }}</span>{% if log_page.has_next %}<a class="button secondary" href="{{ log_base }}{% if show %}&amp;show={{ show }}{% endif %}&amp;page={{ log_page.next_page_number }}#log">Older →</a>{% endif %}</nav>{% endif %}
+  {% else %}<div class="btw-empty-state"><strong>Nothing logged{% if show %} of this kind{% endif %} this week</strong><p>Calls, texts, emails, profile updates and results by {% if own %}you{% else %}{{ staff_label }}{% endif %} show here.</p></div>{% endif %}
 </section>
 {% endblock %}

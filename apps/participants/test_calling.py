@@ -160,3 +160,18 @@ class CallingTests(TestCase):
         self.assertEqual(rows[self.manager.pk]["counts"]["calls"], 1)
         self.assertTrue(rows[self.intern.pk]["paid"])
         self.assertFalse(rows[self.manager.pk]["paid"])
+
+    def test_scorecard_activity_log_lists_each_action(self):
+        self.client.force_login(self.intern, backend=BACKEND)
+        self.log_call(self.ann, "talked", note="Wants welding work")
+        self.log_call(self.bob, "no_answer")
+        card = reverse("participants:profile-card-edit", args=[self.ann.pk, "skills"])
+        revision = self.client.get(card).context["form"].initial["revision"]
+        self.client.post(card, {"revision": revision, "skills_interests": "Welding", "years_of_experience": ""})
+        self.client.force_login(self.manager, backend=BACKEND)
+        page = self.client.get(reverse("recruiting:calls-scorecard") + f"?staff={self.intern.pk}")
+        labels = [e["label"] for e in page.context["log_page"]]
+        self.assertEqual(sorted(labels), ["Call attempt", "Conversation", "Updated profile"])
+        self.assertContains(page, "Talked")
+        only_talked = self.client.get(reverse("recruiting:calls-scorecard") + f"?staff={self.intern.pk}&show=talked")
+        self.assertEqual([e["label"] for e in only_talked.context["log_page"]], ["Conversation"])

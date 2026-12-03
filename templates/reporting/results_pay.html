@@ -1,5 +1,5 @@
 {% extends 'reporting/base.html' %}{% load static ui_patterns %}
-{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'internal/css/participant_workspace.css' %}?v=person-directory-8"><link rel="stylesheet" href="{% static 'participants/my_calls.css' %}?v=4">{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'internal/css/participant_workspace.css' %}?v=person-directory-8"><link rel="stylesheet" href="{% static 'participants/my_calls.css' %}?v=5">{% endblock %}
 {% block content %}<div class="mc-page pw-page">
 <a class="pw-back" href="{% url 'internal:reports' %}?tab=payroll">← Reports · Payroll</a>
 {% if no_recruiters %}<section class="card"><div class="btw-empty-state"><strong>Nobody is paid on results yet</strong><p>Add an intern in Settings → Staff with the Recruiter role (not Manager or Admin). Their results show here for weekly approval.</p></div></section>{% else %}

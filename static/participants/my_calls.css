@@ -49,3 +49,5 @@ body.internal-app #main-content .ma-row small{display:block;color:#777;font-size
 body.internal-app #main-content .pw-page.mc-page .card{padding:16px 18px}
 body.internal-app #main-content .mc-approve{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:12px}
 body.internal-app #main-content .ma-bar select[name=assignee]{width:auto;min-width:200px}
+body.internal-app #main-content .mc-log-filter{margin:0 0 12px}
+body.internal-app #main-content .mc-page tfoot a{color:inherit;text-decoration:underline;text-underline-offset:2px}

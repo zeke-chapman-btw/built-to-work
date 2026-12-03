@@ -258,3 +258,37 @@ def team_totals(first, last):
         if row["staff_id"]:
             totals[row["staff_id"]][row["kind"]] += 1
     return totals
+
+
+LOG_KINDS = (("calls", "Calls"), ("talked", "Conversations"), ("texts", "Texts"), ("emails", "Emails"),
+             ("profiles", "Profile updates"), ("results", "Results"))
+WORK_LABELS = {"profile": "Updated profile", "document": "Uploaded or changed a document", "certification": "Added or changed a certification"}
+TYPE_LABELS = {"call": "Call", "attempt": "Call attempt", "voicemail": "Voicemail", "conversation": "Conversation",
+               "sms": "Text sent", "email": "Email sent"}
+
+
+def activity_log(staff_id, first, last, show=""):
+    """Every action by one staff member in the range, newest first: touchpoints, profile saves and results."""
+    from apps.crm.models import Interaction
+    start, end = range_bounds(first, last)
+    entries = []
+    if show in ("", "calls", "talked", "texts", "emails"):
+        types = {"calls": CALL_TYPES, "talked": ("conversation",), "texts": ("sms",), "emails": ("email",)}.get(show, CALL_TYPES + ("sms", "email"))
+        rows = (Interaction.objects.filter(audience="btw", participant__isnull=False, archived_at__isnull=True, created_by_id=staff_id,
+                                           occurred_at__gte=start, occurred_at__lt=end, activity_type__in=types)
+                .exclude(activity_type__in=("sms", "email"), direction="inbound")
+                .values("participant_id", "activity_type", "summary", "outcome", "occurred_at"))
+        for row in rows:
+            detail = row["outcome"] or row["summary"]
+            entries.append(dict(kind=row["activity_type"], label=TYPE_LABELS.get(row["activity_type"], row["activity_type"].title()),
+                                detail=detail[:160], participant_id=row["participant_id"], at=row["occurred_at"]))
+    if show in ("", "profiles"):
+        for row in ParticipantWorkLog.objects.filter(staff_id=staff_id, at__gte=start, at__lt=end).values("participant_id", "kind", "at"):
+            entries.append(dict(kind="profile", label=WORK_LABELS.get(row["kind"], "Updated profile"), detail="",
+                                participant_id=row["participant_id"], at=row["at"]))
+    if show in ("", "results"):
+        for row in results_between(start, end):
+            if row["staff_id"] == staff_id:
+                entries.append(dict(kind="result", label=RESULT_LABELS[row["kind"]], detail="Result", participant_id=row["participant_id"], at=row["at"]))
+    entries.sort(key=lambda e: e["at"], reverse=True)
+    return entries
