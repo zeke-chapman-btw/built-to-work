@@ -46,3 +46,54 @@ class FormResultsTests(TestCase):
                                               answers={}, answer_snapshot={})
         self.assertIn("Download all (1)", self.client.get(reverse("participants:intake-config-results", args=[form.pk])).content.decode())
         self.assertIn("Download all (1)", self.client.get(reverse("participants:intake-config-results", args=[form.pk]) + "?source=imported").content.decode())
+
+
+class FormResultsDownloadTimesTests(TestCase):
+    def setUp(self):
+        base.IntakeUI11BTests.setUp(self)
+        self.client.force_login(self.admin, backend="django.contrib.auth.backends.ModelBackend")
+        self.url = reverse("participants:intake-config-results", args=[self.version.form.pk])
+        self.fields = dict(form_version=self.version, contract_hash="x", consent_document=self.document, consent_hash="x",
+                           channel="online", browser_key="b")
+
+    def rows(self, query):
+        response = self.client.get(self.url + query)
+        rows = list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
+        return rows[0], rows[1:]
+
+    def test_finished_download_has_start_time_and_minutes(self):
+        now = timezone.now()
+        submission = RegistrationSubmission.objects.create(form_version=self.version, status="submitted", submitted_at=now,
+            answers={"first_name": "SYNTHETIC"}, answer_snapshot={"contract": self.version.snapshot},
+            intake_metadata={"channel": "online"}, source="smart_intake")
+        done = IntakeSession.objects.create(current_step=4, state="submitted", submission=submission, **self.fields)
+        IntakeSession.objects.filter(pk=done.pk).update(created_at=now - timedelta(minutes=7))
+        header, rows = self.rows("?download=1")
+        self.assertEqual(rows[0][header.index("Minutes to finish")], "7")
+        self.assertTrue(rows[0][header.index("Started (Eastern)")])
+
+    def test_stopped_partway_download(self):
+        from apps.messaging.models import FinishSignupReminder
+        now = timezone.now()
+        stopped = IntakeSession.objects.create(current_step=3, answers={"first_name": "SYNTHETIC", "last_name": "Stopper",
+            "email": "stopper@example.test", "phone": "=555"}, **self.fields)
+        IntakeSession.objects.filter(pk=stopped.pk).update(created_at=now - timedelta(minutes=12))
+        FinishSignupReminder.objects.create(session=stopped, address="stopper@example.test")
+        submission = RegistrationSubmission.objects.create(form_version=self.version, status="submitted", submitted_at=now,
+            answers={}, answer_snapshot={"contract": self.version.snapshot}, intake_metadata={"channel": "online"}, source="smart_intake")
+        IntakeSession.objects.create(current_step=4, state="submitted", submission=submission, **self.fields)
+        self.assertContains(self.client.get(self.url), "Download people who stopped partway (1)")
+        header, rows = self.rows("?download=stopped")
+        self.assertEqual(len(rows), 1)
+        row = dict(zip(header, rows[0]))
+        self.assertEqual(row["Got as far as"], "Trade interests")
+        self.assertEqual(row["Email"], "stopper@example.test")
+        self.assertEqual(row["Phone"], "'=555")
+        self.assertEqual(row["Where"], "Website")
+        self.assertNotEqual(row["Finish-sign-up email sent"], "No")
+        self.assertEqual(row["Came back from the email"], "")
+
+    def test_downloads_are_admin_only(self):
+        self.client.logout()
+        response = self.client.get(self.url + "?download=stopped")
+        self.assertNotEqual(response.status_code, 200)

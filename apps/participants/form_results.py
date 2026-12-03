@@ -87,7 +87,8 @@ def summary(form, f):
                if s["state"] == "submitted" and s["submission__submitted_at"]]
     minutes = [m for m in minutes if 0 < m < 180]  # ignore people who left it open for hours
     typical = statistics.median(minutes) if minutes else None
-    return {"total": done.count(), "this_week": done.filter(submitted_at__gte=week).count(),
+    stopped = sum(1 for s in started if s["state"] != "submitted")
+    return {"total": done.count(), "stopped": stopped, "this_week": done.filter(submitted_at__gte=week).count(),
             "today": done.filter(submitted_at__gte=today).count(), "started": len(started), "funnel": funnel,
             "typical_minutes": round(typical) if typical is not None and typical >= 1 else (1 if typical else None),
             "timed": len(minutes)}
@@ -149,6 +150,8 @@ def results(request, form_id):
     qs = submissions(form, f)
     if request.GET.get("download") == "1":
         return download(form, qs)
+    if request.GET.get("download") == "stopped":
+        return download_stopped(form, f)
     rows = [{"submission": s, "source": source_label(s), "when": timezone.localtime(s.submitted_at, EASTERN)} for s in qs[:200]]
     event_ids = RegistrationSubmission.objects.filter(form_version__form=form).exclude(event=None).values("event_id")
     events = Event.objects.filter(pk__in=event_ids).order_by("-start_at")
@@ -158,19 +161,56 @@ def results(request, form_id):
         "query": request.GET.urlencode(), "filtered": any((f["start"], f["end"], f["event"], f["source"]))})
 
 
-def download(form, qs):
-    questions = _questions(form)
+def _csv(form, suffix):
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     name = "".join(ch if ch.isalnum() else "-" for ch in form.name.lower()).strip("-") or "form"
-    response["Content-Disposition"] = f'attachment; filename="{name}-submissions.csv"'
+    response["Content-Disposition"] = f'attachment; filename="{name}-{suffix}.csv"'
     response["Cache-Control"] = "no-store"
-    response.write("﻿")  # opens cleanly in Excel
-    writer = csv.writer(response)
-    writer.writerow(["Submitted (Eastern)", "Participant ID", "Where", "Event", "Form version"] + [q["label"] for q in questions])
+    response.write("\ufeff")  # opens cleanly in Excel
+    return response, csv.writer(response)
+
+
+def _when(value):
+    return timezone.localtime(value, EASTERN).strftime("%Y-%m-%d %I:%M %p") if value else ""
+
+
+def _minutes(start, end):
+    if not (start and end) or end < start:
+        return ""
+    return max(1, round((end - start).total_seconds() / 60))
+
+
+def download(form, qs):
+    questions = _questions(form)
+    response, writer = _csv(form, "submissions")
+    writer.writerow(["Submitted (Eastern)", "Started (Eastern)", "Minutes to finish", "Participant ID", "Where", "Event",
+                     "Form version"] + [q["label"] for q in questions])
+    started = dict(IntakeSession.objects.filter(submission__in=qs).values_list("submission_id", "created_at"))
     for s in qs.iterator(chunk_size=500):
-        when = timezone.localtime(s.submitted_at, EASTERN).strftime("%Y-%m-%d %I:%M %p") if s.submitted_at else ""
-        cells = [when, s.participant_id or "", source_label(s), s.event.name if s.event else "", s.form_version.version]
+        began = started.get(s.pk)  # trailer tablets save offline, so they have no start time here
+        cells = [_when(s.submitted_at), _when(began), _minutes(began, s.submitted_at), s.participant_id or "",
+                 source_label(s), s.event.name if s.event else "", s.form_version.version]
         writer.writerow([_safe(c) for c in cells + _row_answers(s, questions)])
+    return response
+
+
+def download_stopped(form, f):
+    """People who started the form and haven't finished it, with how far they got."""
+    from apps.messaging.models import FinishSignupReminder
+    rows = sessions(form, f).exclude(state="submitted").select_related("event").order_by("-created_at")
+    reminders = {r.session_id: r for r in FinishSignupReminder.objects.filter(session__in=rows)}
+    response, writer = _csv(form, "stopped-partway")
+    writer.writerow(["Started (Eastern)", "Last activity (Eastern)", "Minutes spent", "Got as far as", "Where", "Event",
+                     "First name", "Last name", "Email", "Phone", "Finish-sign-up email sent", "Came back from the email"])
+    for row in rows.iterator(chunk_size=500):
+        answers = row.answers or {}
+        reminder = reminders.get(row.pk)
+        sent = _when(reminder.created_at) if reminder and reminder.status == FinishSignupReminder.Status.SENT else ""
+        cells = [_when(row.created_at), _when(row.updated_at), _minutes(row.created_at, row.updated_at),
+                 STEPS.get(row.current_step, ""), SOURCES.get(row.channel, row.channel), row.event.name if row.event else "",
+                 answers.get("first_name", ""), answers.get("last_name", ""), answers.get("email", ""), answers.get("phone", ""),
+                 sent or "No", _when(reminder.resumed_at) if reminder and reminder.resumed_at else ""]
+        writer.writerow([_safe(c) for c in cells])
     return response
 
 

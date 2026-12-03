@@ -89,3 +89,4 @@
 .fr-bar-track{height:12px;background:#f4f4f5;border-radius:999px;overflow:hidden}.fr-bar-fill{display:block;height:100%;background:#a1a1aa;border-radius:999px}
 .fr-finish .fr-bar-fill{background:#16a34a}.fr-finish{font-weight:600}.fr-bar-num{font-variant-numeric:tabular-nums;color:#3f3f46;white-space:nowrap}
 @media(max-width:520px){.fr-bar{grid-template-columns:1fr auto}.fr-bar-track{grid-column:1/-1;order:3}}
+.fr-downloads{display:flex;flex-wrap:wrap;gap:10px}
