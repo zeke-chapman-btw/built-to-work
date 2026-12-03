@@ -294,3 +294,5 @@ h1,h2,.screen-title,.screen-subtitle,.screen-eyebrow,.home-primary h1,.home-inst
 .is-test-mode .kiosk-lang-switch{top:auto;bottom:10px;transform:none}
 @media(max-width:700px){.kiosk-lang-switch{min-height:48px;min-width:0;padding:6px 14px;font-size:16px;right:10px}}
 .kiosk-header{position:relative}
+.answers-grid .answer-button,.question-stage .answers-grid .answer-button{overflow-wrap:normal;word-break:normal;hyphens:none}
+.answer-button .answer-text{display:block;width:100%;min-width:0}
