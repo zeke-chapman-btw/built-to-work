@@ -24,9 +24,9 @@ class _Resp:
         return False
 
 
-def subscriber(email, state, trades, status="on"):
+def subscriber(email, state, trades, status="on", city=""):
     person = Participant.objects.create(first_name="SYNTHETIC", last_name=email.split("@")[0], state=state,
-                                        contact_email=email)
+                                        city=city, contact_email=email)
     ParticipantCareerProfile.objects.create(participant=person, career_interests=trades)
     MarketingConsent.objects.create(participant=person, status=status, changed_at=timezone.now(),
                                     synced_email=email if status == "on" else "")
@@ -203,3 +203,40 @@ class MonthlyReportTests(EventEmailTests):
         preview = self.client.post(reverse("messaging:mailchimp-email", args=["report"]),
                                    {"items": [str(self.open_event.pk)], "mode": "all", "step": "preview"})
         self.assertContains(preview, "<strong>4</strong>")
+
+
+class EventDistanceTests(WorkflowFixtures, TestCase):
+    def setUp(self):
+        from apps.events.models import Event
+        self.workflow_setup()
+        start = timezone.now() + timezone.timedelta(days=10)
+        self.event = Event.objects.create(name="SYNTHETIC Athens Day", start_at=start, end_at=start + timezone.timedelta(hours=5),
+                                          city="Athens", state="GA", status=Event.Status.UPCOMING)
+        subscriber("watkinsville@example.test", "GA", "", city="Watkinsville")
+        subscriber("atlanta@example.test", "Georgia", "", city="Atlanta")
+        subscriber("knoxville@example.test", "TN", "", city="Knoxville")
+        subscriber("nocity@example.test", "GA", "")
+        subscriber("typo@example.test", "GA", "", city="Atlnta")
+
+    def test_city_lookup_and_distance(self):
+        from apps.messaging import geo
+        athens, atlanta = geo.locate("Athens", "Georgia"), geo.locate("atlanta", "GA")
+        self.assertIsNotNone(athens)
+        self.assertTrue(55 < geo.miles(athens, atlanta) < 75)
+        self.assertEqual(geo.locate("St. Marys", "GA"), geo.locate("Saint Marys", "GA"))
+        self.assertIsNone(geo.locate("Atlnta", "GA"))
+        self.assertIsNone(geo.locate("", "GA"))
+
+    def test_announcement_reaches_people_within_the_miles_chosen(self):
+        from apps.messaging import event_email
+        card = event_email.card(self.event)
+        report = {}
+        self.assertEqual(event_email.recipients([card], "within_25", report=report), ["watkinsville@example.test"])
+        self.assertEqual(report["unplaced"], 2)
+        self.assertEqual(event_email.recipients([card], "within_100"), ["atlanta@example.test", "watkinsville@example.test"])
+        self.assertIn("knoxville@example.test", event_email.recipients([card], "within_250"))
+        self.client.force_login(self.admin, backend="django.contrib.auth.backends.ModelBackend")
+        preview = self.client.post(reverse("messaging:mailchimp-email", args=["events"]),
+                                   {"items": [str(self.event.pk)], "mode": "within_100", "step": "preview"})
+        self.assertContains(preview, "<strong>2</strong>")
+        self.assertContains(preview, "be placed because their profile city")

@@ -13,14 +13,15 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
-from . import mailchimp
+from . import geo, mailchimp
 from .job_email import make_draft
 from .models import MarketingConsent
 
-MODES = {
-    "state": "Everyone in the events' states",
-    "all": "Everyone on the email news list",
-}
+RADIUS_CHOICES = (25, 50, 100, 150, 250)
+MODES = {**{f"within_{n}": f"People within {n} miles of the event" for n in RADIUS_CHOICES},
+         "state": "Everyone in the event's state",
+         "all": "Everyone on the email news list"}
+DEFAULT_MODE = "within_100"
 WEBSITE = "https://builttoworkusa.com"
 
 
@@ -61,7 +62,12 @@ def card(event, request=None):
     city = ", ".join(p for p in (event.city.strip(), state if state in mailchimp.STATE_CODES else event.state.strip()) if p)
     place = " · ".join(p for p in (event.location_name.strip(), city) if p)
     link = signup_link(event, request)
+    if event.map_latitude is not None and event.map_longitude is not None:
+        point = (float(event.map_latitude), float(event.map_longitude))
+    else:
+        point = geo.locate(event.city, event.state)
     return {
+        "point": point,
         "id": str(event.pk),
         "name": event.name,
         "month": f"{start:%b}".upper(),
@@ -75,11 +81,18 @@ def card(event, request=None):
     }
 
 
-def recipients(cards, mode):
+def _radius(mode):
+    return int(mode.split("_", 1)[1]) if mode.startswith("within_") else None
+
+
+def recipients(cards, mode, *, report=None):
+    """Emails of people who should get this. ``report`` (a dict) is filled with who couldn't be placed."""
     if mode not in MODES:
         raise ValueError("Choose who gets it.")
     from apps.events.models import EventRegistration
     states = {c["state"] for c in cards if c["state"]}
+    points = [c["point"] for c in cards if c.get("point")]
+    radius = _radius(mode)
     ids = [c["id"] for c in cards]
     rows = (MarketingConsent.objects.filter(status=MarketingConsent.Status.ON, participant__archived_at__isnull=True)
             .exclude(synced_email="").select_related("participant"))
@@ -87,13 +100,24 @@ def recipients(cards, mode):
     for participant_id, event_id in (EventRegistration.objects.filter(event_id__in=ids).exclude(status="void")
                                      .values_list("participant_id", "event_id")):
         signed_up.setdefault(participant_id, set()).add(str(event_id))
-    chosen = []
+    chosen, unplaced = [], 0
     for row in rows:
-        if mode == "state" and mailchimp.state_code(row.participant.state) not in states:
+        person = row.participant
+        if radius is not None:
+            where = geo.locate(person.city, person.state)
+            if where is None:
+                unplaced += 1
+                continue
+            if not any(geo.miles(where, p) <= radius for p in points):
+                continue
+        elif mode == "state" and mailchimp.state_code(person.state) not in states:
             continue
         if ids and signed_up.get(row.participant_id, set()) >= set(ids):
             continue  # already signed up for every event in this email
         chosen.append(row.synced_email)
+    if report is not None:
+        report["unplaced"] = unplaced
+        report["unplaced_events"] = [c["name"] for c in cards if radius is not None and not c.get("point")]
     return sorted(set(chosen))
 
 
@@ -107,5 +131,5 @@ def create_draft(*, actor, cards, mode, subject, preview_text=""):
     from apps.events.models import Event
     emails = recipients(cards, mode)
     url = make_draft(actor=actor, emails=emails, html=render(cards), subject=subject, preview_text=preview_text,
-                     label="Event email", audit_objects=Event.objects.filter(pk__in=[c["id"] for c in cards]))
+                     label="Event announcement", audit_objects=Event.objects.filter(pk__in=[c["id"] for c in cards]))
     return url, len(emails)

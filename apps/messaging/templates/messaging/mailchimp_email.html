@@ -6,7 +6,7 @@
 .me .actions{display:flex;gap:10px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid #f1f2f4}.me .count{font-size:15px;padding:14px 20px;border-bottom:1px solid #f1f2f4;margin:0}.me .count strong{font-size:22px}
 .me .frame{width:100%;height:960px;border:0;background:#2b2b2b;display:block}.me .note{font-size:14px;color:#52525b;margin:8px 0}
 </style><div class="me">
-<p class="note"><a href="{{ back }}">← Mailchimp</a>{% if kind != 'report' %} · <a href="{% url 'messaging:mailchimp-email' 'report' %}">Monthly report</a>{% endif %}{% if kind != 'jobs' %} · <a href="{% url 'messaging:mailchimp-email' 'jobs' %}">Job email</a>{% endif %}{% if kind != 'events' %} · <a href="{% url 'messaging:mailchimp-email' 'events' %}">Event email</a>{% endif %}</p>
+<p class="note"><a href="{{ back }}">← Mailchimp</a>{% if kind != 'report' %} · <a href="{% url 'messaging:mailchimp-email' 'report' %}">Monthly report</a>{% endif %}{% if kind != 'jobs' %} · <a href="{% url 'messaging:mailchimp-email' 'jobs' %}">Job email</a>{% endif %}{% if kind != 'events' %} · <a href="{% url 'messaging:mailchimp-email' 'events' %}">Event announcement</a>{% endif %}</p>
 {% if not connected %}<p class="note">Mailchimp isn't connected here, so you can preview the email and see who would get it, but not make the draft.</p>{% endif %}
 {% if last_draft %}<p class="note">Your last draft: <a href="{{ last_draft }}" target="_blank" rel="noopener">open it in Mailchimp</a>. Check it there, then press Send.</p>{% endif %}
 <form method="post">{% csrf_token %}
@@ -14,7 +14,7 @@
 {% for c in cards %}<label class="item"><input type="checkbox" name="items" value="{{ c.id }}"{% if c.id in picked %} checked{% endif %}><span>{% if kind == 'jobs' %}<strong>{{ c.title }}</strong><small>{{ c.location|default:'No location' }}{% if c.pay %} · {{ c.pay }}{% endif %}</small><small>{% for f in c.facts %}{{ f }}{% if not forloop.last %} · {% endif %}{% endfor %}</small>{% else %}<strong>{{ c.name }}</strong>{% if c.internal %}<span class="chip">Left out of reports</span>{% endif %}<small>{{ c.when }}{% if c.place %} · {{ c.place }}{% endif %}</small><small>Button: {{ c.button }}</small>{% endif %}</span></label>{% empty %}<p class="body">{{ spec.empty }}</p>{% endfor %}
 </section>
 <section class="card"><div class="head"><h2>2. Who gets it</h2><p>{{ spec.who_note }}</p></div>
-<div class="body">{% for value,label in modes.items %}<label class="opt"><input type="radio" name="mode" value="{{ value }}"{% if mode == value %} checked{% endif %}> {{ label }}</label>{% endfor %}</div>
+<div class="body">{% if kind == 'events' %}<label for="me-mode">Who gets it</label><select id="me-mode" name="mode">{% for value,label in modes.items %}<option value="{{ value }}"{% if mode == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% else %}{% for value,label in modes.items %}<label class="opt"><input type="radio" name="mode" value="{{ value }}"{% if mode == value %} checked{% endif %}> {{ label }}</label>{% endfor %}{% endif %}</div>
 </section>
 <section class="card"><div class="head"><h2>3. Subject line</h2></div>
 <div class="body"><label for="me-subject">Subject</label><input type="text" id="me-subject" name="subject" maxlength="150" value="{{ subject }}">
@@ -23,6 +23,6 @@
 </section>
 </form>
 {% if preview_html %}<section class="card"><div class="head"><h2>Preview</h2><p>Making the draft sends nothing. You'll check it in Mailchimp and press Send there.</p></div>
-<p class="count"><strong>{{ preview_count }}</strong> {{ preview_count|pluralize:"person,people" }} would get this{% if states %} · {{ states|join:', ' }}{% endif %}.{% if missing_state %} No state found for: {{ missing_state|join:', ' }}.{% endif %}</p>
+<p class="count"><strong>{{ preview_count }}</strong> {{ preview_count|pluralize:"person,people" }} would get this{% if states %} · {{ states|join:', ' }}{% endif %}.{% if missing_state %} No state found for: {{ missing_state|join:', ' }}.{% endif %}{% if unplaced_events %} Can't place on the map: {{ unplaced_events|join:', ' }}. Check the event's city and state.{% endif %}{% if unplaced %}<br><small>{{ unplaced }} {{ unplaced|pluralize:"person,people" }} on the list couldn't be placed because their profile city is blank or not recognized, so they're left out of distance emails.</small>{% endif %}</p>
 <iframe class="frame" title="Email preview" sandbox srcdoc="{{ preview_html|force_escape }}"></iframe></section>{% endif %}
 </div>{% endblock %}

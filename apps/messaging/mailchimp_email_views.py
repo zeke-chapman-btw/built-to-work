@@ -34,12 +34,13 @@ KINDS = {
         "who_note": "Only people who said yes to email news. States come from each job's location.",
     },
     "events": {
-        "module": event_email, "title": "Event email", "noun": "event", "nouns": "events", "default_mode": "state",
+        "module": event_email, "title": "Event announcement", "noun": "event", "nouns": "events", "default_mode": event_email.DEFAULT_MODE,
         "subject": "📍 Built to Work is coming to you",
         "preview": "Try the simulators, meet employers, and sign up free.",
         "pick_note": "Upcoming events. The button says Sign up when the event's public sign-up is open, and Learn more when it isn't.",
         "empty": "No upcoming events right now.",
-        "who_note": "Only people who said yes to email news. People already signed up for every event you pick are left out.",
+        "who_note": "Only people who said yes to email news. Distance is measured from the event to each person's city "
+                    "(as the crow flies). People already signed up for every event you pick are left out.",
     },
 }
 
@@ -95,7 +96,11 @@ def mailchimp_email(request, kind):
                 request.session[f"mailchimp_last_{kind}_draft"] = url
                 return redirect(here)
         else:
-            context["preview_count"] = len(module.recipients(chosen, mode))
+            report = {}
+            context["preview_count"] = len(module.recipients(chosen, mode, report=report)) if kind == "events" \
+                else len(module.recipients(chosen, mode))
+            context["unplaced"] = report.get("unplaced", 0)
+            context["unplaced_events"] = report.get("unplaced_events", [])
             context["preview_html"] = module.render(chosen)
             context["states"] = sorted({c["state"] for c in chosen if c["state"]})
             if kind != "report":
