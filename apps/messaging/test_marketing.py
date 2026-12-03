@@ -161,7 +161,8 @@ class MailchimpTests(TestCase):
         put = sent[0]
         self.assertEqual(put.get_method(), "PUT")
         self.assertIn(mailchimp.subscriber_hash("welder@example.test"), put.full_url)
-        tags = json.loads(sent[1].data)["tags"]
+        self.assertEqual(sent[1].get_method(), "GET")
+        tags = json.loads(sent[2].data)["tags"]
         self.assertIn({"name": "State: GA", "status": "active"}, tags)
         self.assertEqual(MarketingConsent.objects.get().synced_email, "welder@example.test")
         marketing.set_status(participant=self.person, status="off", source="staff", actor=self.admin)
@@ -169,6 +170,30 @@ class MailchimpTests(TestCase):
             mailchimp.sync_pending()
         self.assertEqual(sent[-1].get_method(), "DELETE")
         self.assertEqual(MarketingConsent.objects.get().synced_email, "")
+
+    def test_state_tag_is_always_the_two_letter_code_and_old_state_tags_are_dropped(self):
+        self.assertEqual(mailchimp.state_code("Georgia"), "GA")
+        self.assertEqual(mailchimp.state_code(" north  carolina "), "NC")
+        self.assertEqual(mailchimp.state_code("tn."), "TN")
+        self.assertEqual(mailchimp.state_code("Ontario"), "Ontario")
+        self.assertEqual(mailchimp.state_code(""), "")
+        self.person.state = "Georgia"
+        self.person.save()
+        self.connect()
+        marketing.set_status(participant=self.person, status="on", source="staff", actor=self.admin, note="x")
+        sent = []
+        def fake(req, timeout):
+            sent.append(req)
+            if req.get_method() == "GET" and "/tags" in req.full_url:
+                return _Resp({"tags": [{"name": "State: Georgia"}, {"name": "State: GA"}, {"name": "Staff pick"}]})
+            return _Resp()
+        with patch("apps.messaging.mailchimp.request.urlopen", side_effect=fake):
+            mailchimp.sync_pending()
+        tags = json.loads(sent[-1].data)["tags"]
+        self.assertIn({"name": "State: GA", "status": "active"}, tags)
+        self.assertIn({"name": "State: Georgia", "status": "inactive"}, tags)
+        self.assertNotIn({"name": "State: GA", "status": "inactive"}, tags)
+        self.assertFalse(any(t["name"] == "Staff pick" for t in tags))
 
     def test_unsubscribe_webhook_turns_off_and_needs_secret(self):
         self.connect()

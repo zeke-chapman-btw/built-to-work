@@ -89,14 +89,44 @@ def subscriber_hash(email):
     return hashlib.md5(email.strip().lower().encode("utf-8")).hexdigest()
 
 
+US_STATES = {
+    "alabama": "AL", "alaska": "AK", "arizona": "AZ", "arkansas": "AR", "california": "CA", "colorado": "CO",
+    "connecticut": "CT", "delaware": "DE", "district of columbia": "DC", "washington dc": "DC", "washington d.c.": "DC",
+    "florida": "FL", "georgia": "GA", "hawaii": "HI", "idaho": "ID", "illinois": "IL", "indiana": "IN", "iowa": "IA",
+    "kansas": "KS", "kentucky": "KY", "louisiana": "LA", "maine": "ME", "maryland": "MD", "massachusetts": "MA",
+    "michigan": "MI", "minnesota": "MN", "mississippi": "MS", "missouri": "MO", "montana": "MT", "nebraska": "NE",
+    "nevada": "NV", "new hampshire": "NH", "new jersey": "NJ", "new mexico": "NM", "new york": "NY",
+    "north carolina": "NC", "north dakota": "ND", "ohio": "OH", "oklahoma": "OK", "oregon": "OR",
+    "pennsylvania": "PA", "rhode island": "RI", "south carolina": "SC", "south dakota": "SD", "tennessee": "TN",
+    "texas": "TX", "utah": "UT", "vermont": "VT", "virginia": "VA", "washington": "WA", "west virginia": "WV",
+    "wisconsin": "WI", "wyoming": "WY", "puerto rico": "PR",
+}
+STATE_CODES = set(US_STATES.values())
+STATE_TAG_PREFIX = "State: "
+
+
+def state_code(value):
+    """Two-letter code for a US state however it was typed ("Georgia", "ga", "GA."); else the tidied text."""
+    text = re.sub(r"\s+", " ", (value or "").strip().strip(".")).strip()
+    if not text:
+        return ""
+    if text.upper() in STATE_CODES:
+        return text.upper()
+    return US_STATES.get(text.lower(), text)
+
+
 def tags_for(participant):
-    """Plain tags staff can pick in Mailchimp: trade, state, seeking work, travel, events."""
+    """Plain tags staff can pick in Mailchimp: trade, state, seeking work, travel, events.
+
+    State tags always use the two-letter code (State: GA) so a send to one state reaches everyone in it.
+    """
     tags = []
     consent = getattr(participant, "marketing_consent", None)
     if consent is not None and consent.texts:
         tags.append("Texts OK")
-    if participant.state:
-        tags.append(f"State: {participant.state.strip()}")
+    code = state_code(participant.state)
+    if code:
+        tags.append(f"{STATE_TAG_PREFIX}{code}")
     profile = getattr(participant, "career_profile", None)
     if profile:
         for trade in re.split(r"[,;\n]+", profile.career_interests or ""):
@@ -129,8 +159,13 @@ def push(row):
         call("PUT", f"/lists/{audience}/members/{member}", body={
             "email_address": email, "status_if_new": "subscribed", "status": "subscribed",
             "merge_fields": {"FNAME": participant.preferred_name or participant.first_name, "LNAME": participant.last_name}})
-        call("POST", f"/lists/{audience}/members/{member}/tags",
-             body={"tags": [{"name": tag, "status": "active"} for tag in tags_for(participant)]})
+        tags = tags_for(participant)
+        changes = [{"name": tag, "status": "active"} for tag in tags]
+        # Drop any older state tag (e.g. "State: Georgia" once it became "State: GA", or a move to another state).
+        current = call("GET", f"/lists/{audience}/members/{member}/tags", query={"count": 200}).get("tags", [])
+        changes += [{"name": item["name"], "status": "inactive"} for item in current
+                    if item.get("name", "").startswith(STATE_TAG_PREFIX) and item["name"] not in tags]
+        call("POST", f"/lists/{audience}/members/{member}/tags", body={"tags": changes})
         row.synced_email = email
     elif row.synced_email:
         # Archive: never emailed again and not billed. The app keeps the real status.
