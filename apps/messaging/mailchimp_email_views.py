@@ -11,9 +11,20 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from apps.accounts.roles import manager
-from . import event_email, job_email, mailchimp
+from . import event_email, job_email, mailchimp, newsletter_email
 
 KINDS = {
+    "report": {
+        "module": newsletter_email, "title": "Monthly report", "noun": "event", "nouns": "events for the Upcoming events section",
+        "default_mode": "all",
+        "subject": "The Monthly Report: what's coming up at Built to Work",
+        "preview": "Upcoming events, a new hire, and one quick way to make your profile stronger.",
+        "pick_note": "The next few upcoming events are ticked for you. They fill the Upcoming events section. "
+                     "Finish the event highlight, profile tip, news and Hired spotlight in Mailchimp before sending.",
+        "empty": "No upcoming events right now. The draft will leave the Upcoming events section out.",
+        "who_note": "Goes to everyone who said yes to email news.",
+        "allow_none": True,
+    },
     "jobs": {
         "module": job_email, "title": "Job email", "noun": "job", "nouns": "jobs", "default_mode": "match",
         "subject": "👷 New jobs this month that fit your skills",
@@ -53,7 +64,12 @@ def mailchimp_email(request, kind):
     spec = KINDS[kind]
     module = spec["module"]
     cards = {c["id"]: c for c in _cards(kind, request)}
-    picked = request.POST.getlist("items") if request.method == "POST" else []
+    if request.method == "POST":
+        picked = request.POST.getlist("items")
+    elif kind == "report":
+        picked = [i for i, c in cards.items() if not c.get("internal")][:newsletter_email.SUGGESTED]
+    else:
+        picked = []
     mode = request.POST.get("mode", spec["default_mode"])
     subject = (request.POST.get("subject") or spec["subject"]).strip()
     preview_text = (request.POST.get("preview_text") or spec["preview"]).strip()
@@ -63,7 +79,7 @@ def mailchimp_email(request, kind):
                "modes": module.MODES, "subject": subject, "preview_text": preview_text,
                "connected": mailchimp.connected(), "back": reverse("messaging:connections") + "#mailchimp"}
     if request.method == "POST":
-        if not chosen:
+        if not chosen and not spec.get("allow_none"):
             messages.error(request, f"Choose at least one {spec['noun']}.")
         elif mode not in module.MODES:
             messages.error(request, "Choose who gets it.")
@@ -82,6 +98,7 @@ def mailchimp_email(request, kind):
             context["preview_count"] = len(module.recipients(chosen, mode))
             context["preview_html"] = module.render(chosen)
             context["states"] = sorted({c["state"] for c in chosen if c["state"]})
-            context["missing_state"] = [c.get("title") or c.get("name") for c in chosen if not c["state"]]
+            if kind != "report":
+                context["missing_state"] = [c.get("title") or c.get("name") for c in chosen if not c["state"]]
     context["last_draft"] = request.session.get(f"mailchimp_last_{kind}_draft")
     return render(request, "messaging/mailchimp_email.html", context)

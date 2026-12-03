@@ -183,3 +183,23 @@ class EventEmailTests(WorkflowFixtures, TestCase):
         page = self.client.get(reverse("messaging:mailchimp-email", args=["events"]))
         self.assertContains(page, "SYNTHETIC Knoxville Expo")
         self.assertNotContains(page, "SYNTHETIC draft")
+
+
+class MonthlyReportTests(EventEmailTests):
+    def test_monthly_report_fills_upcoming_events_and_goes_to_everyone(self):
+        from apps.messaging import newsletter_email
+        cards = list(self.cards().values())
+        html = newsletter_email.render(cards, month="January 2027")
+        self.assertIn("JANUARY 2027", html)
+        self.assertIn("SYNTHETIC Athens Career Day", html)
+        self.assertIn("/e/synthetic-athens/", html)
+        self.assertIn("HIRED", html)
+        self.assertEqual(len(newsletter_email.recipients(cards, "all")), 4)
+        self.assertNotIn("UPCOMING EVENTS", newsletter_email.render([], month="January 2027"))
+        self.client.force_login(self.admin, backend="django.contrib.auth.backends.ModelBackend")
+        page = self.client.get(reverse("messaging:mailchimp-email", args=["report"]))
+        self.assertContains(page, "SYNTHETIC Athens Career Day")
+        self.assertContains(page, f'value="{self.open_event.pk}" checked')
+        preview = self.client.post(reverse("messaging:mailchimp-email", args=["report"]),
+                                   {"items": [str(self.open_event.pk)], "mode": "all", "step": "preview"})
+        self.assertContains(preview, "<strong>4</strong>")

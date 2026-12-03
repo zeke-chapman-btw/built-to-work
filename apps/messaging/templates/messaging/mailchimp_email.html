@@ -6,7 +6,7 @@
 .me .actions{display:flex;gap:10px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid #f1f2f4}.me .count{font-size:15px;padding:14px 20px;border-bottom:1px solid #f1f2f4;margin:0}.me .count strong{font-size:22px}
 .me .frame{width:100%;height:960px;border:0;background:#2b2b2b;display:block}.me .note{font-size:14px;color:#52525b;margin:8px 0}
 </style><div class="me">
-<p class="note"><a href="{{ back }}">← Mailchimp</a> · {% if kind == 'jobs' %}<a href="{% url 'messaging:mailchimp-email' 'events' %}">Event email</a>{% else %}<a href="{% url 'messaging:mailchimp-email' 'jobs' %}">Job email</a>{% endif %}</p>
+<p class="note"><a href="{{ back }}">← Mailchimp</a>{% if kind != 'report' %} · <a href="{% url 'messaging:mailchimp-email' 'report' %}">Monthly report</a>{% endif %}{% if kind != 'jobs' %} · <a href="{% url 'messaging:mailchimp-email' 'jobs' %}">Job email</a>{% endif %}{% if kind != 'events' %} · <a href="{% url 'messaging:mailchimp-email' 'events' %}">Event email</a>{% endif %}</p>
 {% if not connected %}<p class="note">Mailchimp isn't connected here, so you can preview the email and see who would get it, but not make the draft.</p>{% endif %}
 {% if last_draft %}<p class="note">Your last draft: <a href="{{ last_draft }}" target="_blank" rel="noopener">open it in Mailchimp</a>. Check it there, then press Send.</p>{% endif %}
 <form method="post">{% csrf_token %}
