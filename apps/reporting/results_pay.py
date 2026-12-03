@@ -18,6 +18,13 @@ from .locks import compensation_lock
 from .models import RESULT_KINDS, PayrollPeriod, ResultPayRate, ResultsPayApproval, ResultsPayLine
 
 
+def paid_on_results(user):
+    """Only recruiters (interns) are paid on results; managers and admins are tracked, never paid."""
+    from apps.accounts.roles import roles_for
+    roles = roles_for(user)
+    return bool(user.is_active and not user.is_superuser and "recruiter" in roles and not roles & {"manager", "administrator"})
+
+
 def require_approver(actor):
     if not manager(actor):
         raise PermissionDenied("Only managers and admins approve results pay.")
@@ -91,6 +98,8 @@ def approve_week(*, actor, user, monday, removed_keys=()):
             raise ValidationError("Approve a week after it ends (the Monday after).")
         if _payroll_locked(monday):
             raise ValidationError("Payroll for this week is already approved. Reopen it in Reports → Payroll first.")
+        if not paid_on_results(user):
+            raise ValidationError("Only recruiters are paid on results. Managers' and admins' results are tracked but not paid.")
         profile = staff_profile(user)
         if ResultsPayApproval.objects.filter(staff=profile, week_start=monday, is_active=True).exists():
             raise ValidationError("This week is already approved.")

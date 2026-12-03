@@ -7,7 +7,7 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Max
+from django.db.models import Count, Max
 from django.http import Http404
 from django.shortcuts import render
 from django.urls import reverse
@@ -210,12 +210,12 @@ def results_approval(request):
     from apps.reporting import results_pay
     if not manager(request.user):
         raise PermissionDenied
-    staff = _staff_for(request) if request.GET.get("staff") else None
-    picker = _staff_picker(request, staff or request.user)
-    if staff is None or staff.pk == request.user.pk:
-        recruiters = [u for u in assignments.assignable_staff() if "recruiter" in roles_for(u) and not (roles_for(u) & {"manager", "administrator"})]
-        staff = recruiters[0] if recruiters else request.user
-        picker = _staff_picker(request, staff)
+    paid = [u for u in assignments.assignable_staff() if results_pay.paid_on_results(u)]
+    wanted = request.GET.get("staff")
+    staff = next((u for u in paid if str(u.pk) == wanted), paid[0] if paid else None)
+    if staff is None:
+        return render(request, "reporting/results_pay.html", dict(page_title="Results pay", no_recruiters=True))
+    picker = [dict(id=str(u.pk), name=assignments.staff_name(u), selected=u.pk == staff.pk) for u in paid]
     today = timezone.localdate()
     try:
         monday = date.fromisoformat(request.GET.get("week", ""))
@@ -325,3 +325,31 @@ def assign_people(request):
         total=total, shown=shown, staff_options=staff_options, max_batch=assignments.MAX_BATCH, keep_query=keep.urlencode(),
         filter_fields=[form[name] for name in ASSIGN_FILTERS if form is not None and name in form.fields and name != "sort"],
         sort_field=form["sort"] if form is not None else None, can_assign_people=True, own_list=True, staff=request.user)
+
+
+@workspace
+@require_http_methods(["GET"])
+def team(request):
+    """Everyone's calls, touchpoints, profile updates and results for a week, side by side (managers/admins)."""
+    if not manager(request.user):
+        raise PermissionDenied
+    from apps.reporting.results_pay import paid_on_results
+    monday = _week_start(request)
+    today = timezone.localdate()
+    last = min(monday + timedelta(days=6), today) if monday <= today else monday + timedelta(days=6)
+    totals = calling.team_totals(monday, last)
+    assigned = {row["assigned_to_id"]: row["n"] for row in assignments.live().values("assigned_to_id").annotate(n=Count("pk"))}
+    rows = []
+    for user in assignments.assignable_staff():
+        counts = totals.get(user.pk) or {k: 0 for k, _ in calling.ACTIVITY + calling.RESULTS}
+        rows.append(dict(user=user, name=assignments.staff_name(user), counts=counts, assigned=assigned.get(user.pk, 0),
+                         paid=paid_on_results(user), busy=sum(counts.values()) + assigned.get(user.pk, 0)))
+    rows.sort(key=lambda r: (-r["busy"], r["name"].lower()))
+    sums = {k: sum(r["counts"][k] for r in rows) for k, _ in calling.ACTIVITY + calling.RESULTS}
+    base = reverse("recruiting:calls-team") + "?week="
+    return recruiting_page(request, "participants/calls_team.html", page_title="Recruiting", rows=rows, sums=sums,
+        assigned_total=sum(r["assigned"] for r in rows), monday=monday, sunday=monday + timedelta(days=6),
+        activity_columns=calling.ACTIVITY, result_short=(("culture_index", "Culture Index"), ("resume", "Resumes"), ("certification", "Certs confirmed")),
+        prev_url=base + (monday - timedelta(days=7)).isoformat(),
+        next_url=base + (monday + timedelta(days=7)).isoformat() if monday + timedelta(days=7) <= today else "",
+        can_assign_people=True, own_list=True, staff=request.user)

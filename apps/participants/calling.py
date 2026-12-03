@@ -240,3 +240,21 @@ def has_confirmed_certification(participant):
     credential = (Q(qualification__catalog_entry__kind__in=("license", "certification"))
                   | Q(qualification__catalog_entry__isnull=True, qualification__reported_kind="credential"))
     return ParticipantVerificationRecord.objects.filter(participant=participant, status="verified").filter(credential).exists()
+
+
+def team_totals(first, last):
+    """Week (or any range) totals for every staff member, in one pass. {staff_id: {key: count}}."""
+    start, end = range_bounds(first, last)
+    people = defaultdict(lambda: defaultdict(set))
+    for row in activity_rows(start, end):
+        d = local_day(row["at"])
+        key = row["participant_id"] if row["kind"] in ("calls", "talked", "profiles") else (row["participant_id"], row["at"])
+        people[row["staff_id"]][row["kind"]].add((d, key))
+    totals = defaultdict(lambda: {k: 0 for k, _ in ACTIVITY + RESULTS})
+    for staff_id, kinds in people.items():
+        for kind, values in kinds.items():
+            totals[staff_id][kind] = len(values)
+    for row in results_between(start, end):
+        if row["staff_id"]:
+            totals[row["staff_id"]][row["kind"]] += 1
+    return totals

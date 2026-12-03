@@ -1,0 +1,13 @@
+{% extends 'participants/calls_base.html' %}{% load ui_patterns participant_calls %}
+{% block calls_content %}
+<section class="mc-head">
+  <div><h2>Team</h2><p class="hv2-muted">Everyone's work for the week of {{ monday|date:'M j' }} – {{ sunday|date:'M j, Y' }}. Called, Talked and Profiles count people; texts and emails count messages. Results count for whoever had the person assigned (Culture Index: whoever sent it). Only recruiters marked "Paid on results" are paid for them.</p></div>
+  <div class="mc-week"><a class="button secondary" href="{{ prev_url }}">← Earlier week</a>{% if next_url %}<a class="button secondary" href="{{ next_url }}">Later week →</a>{% endif %}</div>
+</section>
+<div class="btw-metrics mc-metrics">{% ui_metric 'Assigned now' assigned_total %}{% ui_metric 'People called' sums.calls %}{% ui_metric 'Conversations' sums.talked %}{% ui_metric 'Profiles updated' sums.profiles %}</div>
+<section class="card">
+  <div class="btw-table-wrap"><table class="btw-table" data-record-table><thead><tr><th scope="col">Staff</th><th scope="col">Assigned now</th>{% for key, label in activity_columns %}<th scope="col">{{ label }}</th>{% endfor %}{% for key, label in result_short %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in rows %}<tr><th scope="row"><a href="{% url 'recruiting:calls-scorecard' %}?staff={{ r.user.pk }}&amp;week={{ monday|date:'Y-m-d' }}">{{ r.name }}</a>{% if r.paid %} <span class="pl-chip mc-chip-new">Paid on results</span>{% endif %}</th><td><a href="{% url 'recruiting:calls' %}?staff={{ r.user.pk }}">{{ r.assigned }}</a></td>{% for key, label in activity_columns %}<td>{{ r.counts|get:key }}</td>{% endfor %}{% for key, label in result_short %}<td>{% if r.counts|get:key %}<strong>{{ r.counts|get:key }}</strong>{% else %}0{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  <tfoot><tr><th scope="row">Everyone</th><td>{{ assigned_total }}</td>{% for key, label in activity_columns %}<td>{{ sums|get:key }}</td>{% endfor %}{% for key, label in result_short %}<td><strong>{{ sums|get:key }}</strong></td>{% endfor %}</tr></tfoot></table></div>
+</section>
+{% endblock %}

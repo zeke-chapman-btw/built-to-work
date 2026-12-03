@@ -97,3 +97,8 @@ class ResultsPayTests(TestCase):
                                     {"action": "approve", "remove": [f"culture_index:{self.people[0].pk}"]})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(ResultsPayLine.objects.filter(is_active=True).count(), 2)
+
+    def test_managers_are_tracked_not_paid(self):
+        self.set_rates()
+        with self.assertRaisesMessage(ValidationError, "Only recruiters"):
+            results_pay.approve_week(actor=self.jason, user=self.jason, monday=self.monday)

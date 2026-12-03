@@ -2,6 +2,7 @@
 {% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'internal/css/participant_workspace.css' %}?v=person-directory-8"><link rel="stylesheet" href="{% static 'participants/my_calls.css' %}?v=4">{% endblock %}
 {% block content %}<div class="mc-page pw-page">
 <a class="pw-back" href="{% url 'internal:reports' %}?tab=payroll">← Reports · Payroll</a>
+{% if no_recruiters %}<section class="card"><div class="btw-empty-state"><strong>Nobody is paid on results yet</strong><p>Add an intern in Settings → Staff with the Recruiter role (not Manager or Admin). Their results show here for weekly approval.</p></div></section>{% else %}
 <section class="mc-head">
   <div><h2>Results pay · {{ staff_label }}</h2><p class="hv2-muted">Week of {{ monday|date:'M j' }} – {{ sunday|date:'M j, Y' }}. Untick anything that doesn't hold up (for example, the wrong file). Approved results are added to that week's payroll as pay lines.</p></div>
   <div class="mc-week"><form method="get" class="mc-picker"><label for="ra-staff">Show</label><select id="ra-staff" name="staff" onchange="this.form.submit()">{% for s in staff_picker %}<option value="{{ s.id }}"{% if s.selected %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select><input type="hidden" name="week" value="{{ monday|date:'Y-m-d' }}"></form><a class="button secondary" href="{{ scorecard_url }}">Scorecard</a><a class="button secondary" href="{{ payroll_url }}">This pay week</a><a class="button secondary" href="{{ prev_url }}">← Earlier week</a>{% if next_url %}<a class="button secondary" href="{{ next_url }}">Later week →</a>{% endif %}</div>
@@ -27,4 +28,4 @@
   <div data-removed></div>
 </form>
 <script>(()=>{const f=document.querySelector('.mc-page form.card');if(!f)return;const box=f.querySelector('[data-removed]');f.addEventListener('submit',()=>{box.innerHTML='';f.querySelectorAll('[data-keep]').forEach(c=>{if(!c.checked){const i=document.createElement('input');i.type='hidden';i.name='remove';i.value=c.value;box.appendChild(i)}})})})();</script>
-</div>{% endblock %}
+{% endif %}</div>{% endblock %}

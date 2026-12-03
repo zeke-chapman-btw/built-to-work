@@ -11,6 +11,7 @@ urlpatterns = [
     path('calls/',calling_views.my_calls,name='calls'),
     path('calls/scorecard/',calling_views.scorecard,name='calls-scorecard'),
     path('calls/assign/',calling_views.assign_people,name='calls-assign'),
+    path('calls/team/',calling_views.team,name='calls-team'),
     path('workforce-needs/',workforce_views.directory,name='workforce-needs'),
     path('campaigns/',workflow_views.campaigns,name='campaigns'),
     path('campaigns/<uuid:campaign_id>/',workflow_views.campaign_detail,name='campaign-detail'),

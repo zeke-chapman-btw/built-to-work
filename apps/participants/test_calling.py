@@ -146,3 +146,17 @@ class CallingTests(TestCase):
         self.ann.career_profile.career_interests = "Welding"
         self.ann.career_profile.save()
         self.assertIn("trades", calling.completeness(self.ann)["done"])
+
+    def test_team_page_shows_everyone_to_managers_only(self):
+        self.client.force_login(self.intern, backend=BACKEND)
+        self.log_call(self.ann, "talked")
+        self.assertEqual(self.client.get(reverse("recruiting:calls-team")).status_code, 403)
+        self.client.force_login(self.manager, backend=BACKEND)
+        self.log_call(self.bob, "no_answer")
+        page = self.client.get(reverse("recruiting:calls-team"))
+        self.assertEqual(page.status_code, 200)
+        rows = {r["user"].pk: r for r in page.context["rows"]}
+        self.assertEqual(rows[self.intern.pk]["counts"]["talked"], 1)
+        self.assertEqual(rows[self.manager.pk]["counts"]["calls"], 1)
+        self.assertTrue(rows[self.intern.pk]["paid"])
+        self.assertFalse(rows[self.manager.pk]["paid"])
