@@ -28,7 +28,7 @@ PROFILE_IMPORT_FIELDS = ("participant_type", "found_us", "employment_status", "l
                          "willing_to_travel", "skills", "years_experience", "education", "staff_note")
 IMPORT_FIELDS = ("identity_uuid", "full_name", "first_name", "last_name", "preferred_name", "email", "phone",
                  "date_of_birth", "address_line_1", "address_line_2", "city", "state", "postal_code", *PROFILE_IMPORT_FIELDS, "event_uuid", "event_name",
-                 "event_date", "group_name", "simulator_score", "score_method", "score_source", "scored_at", "trivia_score", "trivia_topics",
+                 "event_date", "group_name", "signed_up_on", "marketing_opt_in", "simulator_score", "score_method", "score_source", "scored_at", "trivia_score", "trivia_topics",
                  "consent_agreed", "consent_at")
 # Plain names, grouped the way the participant profile shows them.
 IMPORT_GROUPS = (
@@ -36,7 +36,8 @@ IMPORT_GROUPS = (
                  ("email", "Email"), ("phone", "Phone"), ("address_line_1", "Street address"),
                  ("address_line_2", "Address line 2"), ("city", "City"), ("state", "State"), ("postal_code", "ZIP code"),
                  ("date_of_birth", "Date of birth"))),
-    ("Details", (("participant_type", "Participant type"), ("found_us", "How they found us"))),
+    ("Details", (("participant_type", "Participant type"), ("found_us", "How they found us"), ("signed_up_on", "Signed up on"),
+                 ("marketing_opt_in", "Said yes to job and event news emails"))),
     ("Work preferences", (("employment_status", "Current job status"), ("looking_for_work", "Looking for work"), ("work_desired", "Work desired"),
                           ("trades_wanted", "Trades they want to work in"), ("willing_to_travel", "Willing to travel"))),
     ("Qualifications", (("skills", "Skills they have"), ("years_experience", "Years of work experience"),
@@ -70,7 +71,9 @@ _ALIASES = {"full_name": ("name", "fullname", "participantname", "yourname"),
             "staff_note": ("note", "notes", "comments", "staffnote", "workhistory"), "simulator_score": ("score", "simscore"), "trivia_score": ("triviatotalscore", "triviascore", "trivia"),
             "event_name": ("eventname", "event"), "event_date": ("eventdate", "datecaptured"),
             "consent_agreed": ("consenttoterms", "consent", "agreedtoterms", "termsaccepted"),
-            "consent_at": ("consentdate", "agreedat", "consentedat")}
+            "consent_at": ("consentdate", "agreedat", "consentedat"),
+            "signed_up_on": ("signedupon", "signupdate", "signedup", "datesubmitted", "entrydate", "datecreated", "submitted"),
+            "marketing_opt_in": ("optin", "optedin", "optedintoupdates", "marketingoptin", "emailoptin", "newsoptin", "saidyestojobandeventnewsemails")}
 
 # A mapping value is a column name, or one of these:
 FIXED = "__fixed__:"   # the same typed value for every row
@@ -387,6 +390,19 @@ def _normalize(raw, mapping):
     for field in ("date_of_birth", "event_date"):
         if data.get(field):
             data[field] = _date(data[field], field).isoformat()
+    if data.get("signed_up_on"):
+        day = _date(data["signed_up_on"], "signed_up_on")
+        if day > timezone.localdate():
+            raise ValidationError("Signed up on can't be in the future.")
+        data["signed_up_on"] = day.isoformat()
+    if data.get("marketing_opt_in"):
+        word = _key(data["marketing_opt_in"])
+        if word in _YES or word.startswith("yes"):
+            data["marketing_opt_in"] = "yes"
+        elif word in _NO or word.startswith("no"):
+            data["marketing_opt_in"] = "no"
+        else:
+            raise ValidationError("Said yes to job and event news emails must be Yes or No.")
     if data.get("simulator_score"):
         try:
             score = Decimal(data["simulator_score"])
@@ -581,6 +597,31 @@ def _event_acquisition(participant, event, day, *, actor, row, heard=""):
         provenance=note[:240], correction_reason="Imported from an event file"))
 
 
+def _signed_up_at(data):
+    """Midday Eastern on the 'Signed up on' date, so it shows as that day."""
+    if not data.get("signed_up_on"):
+        return None
+    from datetime import datetime, time as dtime
+    from zoneinfo import ZoneInfo
+    return datetime.combine(date.fromisoformat(data["signed_up_on"]), dtime(12), tzinfo=ZoneInfo("America/New_York"))
+
+
+def _import_marketing(participant, data, when, *, actor, row):
+    """Record their yes/no to news emails from the old form. Never changes an answer already on record
+    (someone who unsubscribed stays unsubscribed). Having any answer also keeps them out of the
+    one-time stay-in-touch email."""
+    from apps.messaging import marketing
+    from apps.messaging.models import MarketingConsent
+    if marketing.current(participant) is not None:
+        return
+    yes = data["marketing_opt_in"] == "yes"
+    marketing.set_status(participant=participant, status=MarketingConsent.Status.ON if yes else MarketingConsent.Status.OFF,
+                         source=MarketingConsent.Source.SIGNUP, actor=actor, when=when,
+                         wording="Opted in on the Built to Work website sign-up form." if yes else "",
+                         note=(f"{'Opted in' if yes else 'Did not opt in'} on the old website form · imported from "
+                               f"{row.batch.original_filename} row {row.row_number}")[:300])
+
+
 def _import_profile(participant, data, *, actor, row):
     """Fill profile answers from the sheet. Existing answers on a matched person are never overwritten."""
     from .models import ParticipantCareerProfile, ParticipantNote
@@ -605,10 +646,14 @@ def _import_profile(participant, data, *, actor, row):
             career.save()
     if data.get("participant_type") and not participant.primary_identifier:
         Participant.objects.filter(pk=participant.pk, primary_identifier="").update(primary_identifier=data["participant_type"])
-    if data.get("found_us") and not data.get("event_uuid") and not ParticipantAcquisition.objects.filter(participant=participant).exists():
-        ParticipantAcquisition.objects.create(participant=participant, channel="online", online_source=data["found_us"],
+    signed_up = _signed_up_at(data)
+    if (data.get("found_us") or signed_up) and not data.get("event_uuid") and not ParticipantAcquisition.objects.filter(participant=participant).exists():
+        ParticipantAcquisition.objects.create(participant=participant, channel="online", acquired_at=signed_up,
+            online_source=data.get("found_us") or "Website sign-up form",
             recorded_by=actor, provenance=f"Spreadsheet import: {row.batch.original_filename} row {row.row_number}"[:240],
             correction_reason="Imported from spreadsheet")
+    if data.get("marketing_opt_in"):
+        _import_marketing(participant, data, signed_up, actor=actor, row=row)
     if data.get("staff_note"):
         ParticipantNote.objects.create(participant=participant, content=data["staff_note"], author=actor)
 
