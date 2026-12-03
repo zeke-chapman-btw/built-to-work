@@ -42,7 +42,7 @@ class OnlineFormImportTests(TestCase):
         rows = {r.row_number: r for r in preview_batch(self.batch, mapping, actor=self.actor)}
         mary = rows[2].normalized_data
         self.assertEqual((mary["first_name"], mary["last_name"]), ("Mary Ann", "Smith"))
-        self.assertNotIn("willing_to_travel", mary)  # "Maybe" stays unrecorded
+        self.assertEqual(mary["willing_to_travel"], "maybe")  # kept as Maybe, like the sign-up form
         self.assertEqual(mary["staff_note"], "")  # "N/A" says nothing
         self.assertIn("OSHA 10", mary["education"])
         joe = rows[3].normalized_data

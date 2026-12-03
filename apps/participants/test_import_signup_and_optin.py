@@ -63,3 +63,30 @@ class ImportSignupAndOptInTests(TestCase):
         rows = list(preview_batch(batch, guess_mapping(HEADER.strip().split(",")), actor=self.admin))
         self.assertEqual(import_ready(batch, actor=self.admin), 0)
         self.assertFalse(Participant.objects.filter(contact_email="di@example.test").exists())
+
+
+class ImportMaybeTests(ImportSignupAndOptInTests):
+    test_signup_date_and_optin_are_recorded = None
+    test_existing_answer_is_never_changed = None
+    test_future_signup_date_is_refused = None
+
+    def test_maybe_for_travel_and_looking_for_work(self):
+        global HEADER
+        saved = HEADER
+        HEADER = "First name,Last name,Email,Willing to travel,Looking for work\n"
+        try:
+            upload = SimpleUploadedFile("maybe.csv", (HEADER + "Ed,Maybe,ed@example.test,Maybe,Maybe\nFi,Yes,fi@example.test,Yes,Yes\n").encode(), content_type="text/csv")
+            batch = create_batch(uploaded_file=upload, actor=self.admin)
+            list(preview_batch(batch, guess_mapping(HEADER.strip().split(",")), actor=self.admin))
+            self.assertEqual(import_ready(batch, actor=self.admin), 2)
+        finally:
+            HEADER = saved
+        from apps.participants.travel_state import resolve_travel
+        ed = Participant.objects.get(contact_email="ed@example.test").career_profile
+        fi = Participant.objects.get(contact_email="fi@example.test").career_profile
+        self.assertEqual(resolve_travel(ed, None, preference=None), "maybe")
+        self.assertIsNone(ed.willing_to_travel)
+        self.assertEqual(ed.employment_interest, "open")
+        self.assertEqual(resolve_travel(fi, None, preference=None), "yes")
+        self.assertTrue(fi.willing_to_travel)
+        self.assertEqual(fi.employment_interest, "seeking")

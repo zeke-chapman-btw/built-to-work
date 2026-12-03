@@ -222,13 +222,9 @@ def _profile_values(data):
             data["work_desired"], ParticipantCareerProfile._meta.get_field("preferred_work_type").choices, "Work desired")
     if data.get("willing_to_travel"):
         word = _key(data["willing_to_travel"])
-        if word in _MAYBE:
-            data.pop("willing_to_travel")  # "Maybe" isn't a yes or no, so it's left unrecorded
-    if data.get("willing_to_travel"):
-        word = _key(data["willing_to_travel"])
-        if word not in _YES | _NO:
-            raise ValidationError("Willing to travel must be Yes or No.")
-        data["willing_to_travel"] = "yes" if word in _YES else "no"
+        if word not in _YES | _NO | _MAYBE:
+            raise ValidationError("Willing to travel must be Yes, Maybe or No.")
+        data["willing_to_travel"] = "yes" if word in _YES else "no" if word in _NO else "maybe"
     if data.get("years_experience"):
         try:
             years = _years(data["years_experience"])
@@ -635,11 +631,15 @@ def _import_profile(participant, data, *, actor, row):
     career_values = {key: value for key, value in career_values.items() if value}
     if data.get("years_experience"):
         career_values["years_of_experience"] = Decimal(data["years_experience"])
-    if data.get("willing_to_travel"):
-        career_values["willing_to_travel"] = data["willing_to_travel"] == "yes"
-    if career_values:
+    travel = data.get("willing_to_travel")  # yes / maybe / no, kept the way the sign-up form keeps it
+    if travel and travel != "maybe":
+        career_values["willing_to_travel"] = travel == "yes"
+    if career_values or travel:
         career, _ = ParticipantCareerProfile.objects.get_or_create(participant=participant)
         blank = {key: value for key, value in career_values.items() if getattr(career, key) in ("", None)}
+        if travel and career.willing_to_travel is None and not career.intake_data.get("travel_willingness"):
+            career.intake_data = {**career.intake_data, "travel_willingness": travel}
+            blank.setdefault("intake_data", career.intake_data)
         if blank:
             for key, value in blank.items():
                 setattr(career, key, value)
