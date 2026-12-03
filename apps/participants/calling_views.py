@@ -22,25 +22,13 @@ from . import assignments, calling
 from .workspace_views import workspace, context, person_for
 
 
+def recruiting_page(request, template, **ctx):
+    from apps.recruiting.views import page
+    return page(request, template, **ctx)
+
+
 def works_people(user):
     return bool(roles_for(user) & {"recruiter", "manager", "administrator"})
-
-
-def calls_tab(request, panel):
-    """Adds "My calls" to the Participants tabs for anyone who works people."""
-    if works_people(request.user):
-        panel["directory_sections"].append(dict(label="My calls", selected=False, url=reverse("participants:my-calls")))
-    return panel
-
-
-def calls_tabs(request):
-    """The Participants tabs as seen from My calls / Scorecard, with My calls selected."""
-    listing = reverse("participants:staff-directory")
-    tabs = [dict(label="All participants", url=listing, selected=False),
-            dict(label="Recent activity", url=listing + "?listing=activity", selected=False),
-            dict(label="Follow-ups", url=listing + "?listing=followups", selected=False),
-            dict(label="My calls", url=reverse("participants:my-calls"), selected=True)]
-    return {"directory_listing": "calls", "directory_sections": tabs}
 
 
 def _staff_for(request):
@@ -97,12 +85,11 @@ def my_calls(request):
         row["certified"] = calling.has_confirmed_certification(row["person"])
     start, end = calling.day_bounds(today)
     activity = calling.activity_rows(start, end, [staff.pk])
-    panel = calls_tabs(request)
-    return render(request, "participants/my_calls.html", context(request, page_title="Participants", active_participant_tab="directory",
+    return recruiting_page(request, "participants/my_calls.html", page_title="Recruiting",
         staff=staff, own_list=staff.pk == request.user.pk, staff_label=assignments.staff_name(staff), staff_picker=_staff_picker(request, staff),
         page_obj=page, total=len(rows), today=today, due_count=sum(1 for r in rows if r["due"]), never_count=sum(1 for r in rows if r["never"]),
         called_today=len({r["participant_id"] for r in activity if r["kind"] == "calls"}),
-        activity_days=calling.ACTIVITY_DAYS, **panel))
+        activity_days=calling.ACTIVITY_DAYS, can_assign_people=manager(request.user))
 
 
 class QuickCallForm(forms.Form):
@@ -127,9 +114,9 @@ class QuickCallForm(forms.Form):
 @require_http_methods(["GET", "POST"])
 def quick_call(request, participant_id):
     person = person_for(participant_id, editing=True)
-    back = request.GET.get("return_to") or request.POST.get("return_to") or reverse("participants:my-calls")
+    back = request.GET.get("return_to") or request.POST.get("return_to") or reverse("recruiting:calls")
     if not back.startswith("/"):
-        back = reverse("participants:my-calls")
+        back = reverse("recruiting:calls")
     form = QuickCallForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         from apps.crm import services
@@ -174,9 +161,8 @@ def scorecard(request):
     results = [dict(r, person=people.get(r["participant_id"]), label=calling.RESULT_LABELS[r["kind"]]) for r in reversed(card["results"])]
     calls = card["totals"]["calls"]
     paid = sum(card["totals"][k] for k, _ in calling.RESULTS)
-    base = reverse("participants:scorecard") + (f"?staff={staff.pk}&" if staff.pk != request.user.pk else "?")
-    panel = calls_tabs(request)
-    return render(request, "participants/scorecard.html", context(request, page_title="Participants", active_participant_tab="directory",
+    base = reverse("recruiting:calls-scorecard") + (f"?staff={staff.pk}&" if staff.pk != request.user.pk else "?")
+    return recruiting_page(request, "participants/scorecard.html", page_title="Recruiting",
         staff=staff, staff_label=assignments.staff_name(staff), staff_picker=_staff_picker(request, staff), own=staff.pk == request.user.pk,
         monday=monday, sunday=monday + timedelta(days=6), card=card, results=results,
         activity_columns=calling.ACTIVITY, result_columns=calling.RESULTS,
@@ -184,7 +170,7 @@ def scorecard(request):
         per_ten=round(10 * paid / calls, 1) if calls else None,
         prev_url=base + "week=" + (monday - timedelta(days=7)).isoformat(),
         next_url=base + "week=" + (monday + timedelta(days=7)).isoformat() if monday + timedelta(days=7) <= timezone.localdate() else "",
-        my_calls_url=reverse("participants:my-calls") + (f"?staff={staff.pk}" if staff.pk != request.user.pk else ""), **panel))
+        own_list=staff.pk == request.user.pk, can_assign_people=manager(request.user))
 
 
 # ---- results pay (step 4) --------------------------------------------------
@@ -203,15 +189,15 @@ def results_rates(request):
     from apps.reporting import results_pay
     if not manager(request.user):
         raise PermissionDenied
-    back = request.GET.get("return_to") or request.POST.get("return_to") or reverse("participants:results-approval")
+    back = request.GET.get("return_to") or request.POST.get("return_to") or reverse("workdays:settings")
     if not back.startswith("/"):
-        back = reverse("participants:results-approval")
+        back = reverse("workdays:settings")
     form = RatesForm(request.POST or None, current=results_pay.rates())
     if request.method == "POST" and form.is_valid():
         results_pay.set_rates(actor=request.user, values={k: form.cleaned_data.get(k) for k, _ in calling.RESULTS})
         messages.success(request, "Pay rates saved.")
         return people_saved(request, back)
-    ctx = context(request, form=form, page_title="Results pay rates", save_label="Save rates", back=back, editor_return_label="approval",
+    ctx = context(request, form=form, page_title="Results pay rates", save_label="Save rates", back=back, editor_return_label="pay settings",
                   form_description="What each confirmed result pays. Applies to weeks approved from now on.",
                   fields_template="participants/assignment_fields.html", full_page_editor=request.headers.get("X-BTW-Editor") != "1")
     return editor_response(request, template="participants/compact_form.html", panel="internal/ui/record_form_panel.html", context=ctx)
@@ -236,7 +222,7 @@ def results_approval(request):
     except ValueError:
         monday = today - timedelta(days=today.weekday() + 7)  # last full week
     monday -= timedelta(days=monday.weekday())
-    url = reverse("participants:results-approval") + f"?staff={staff.pk}&week={monday.isoformat()}"
+    url = reverse("reporting:results-pay") + f"?staff={staff.pk}&week={monday.isoformat()}"
     if request.method == "POST":
         try:
             if request.POST.get("action") == "undo":
@@ -263,10 +249,79 @@ def results_approval(request):
     payable = [r for r in rows if not r["paid_elsewhere"] and (r["paid_here"] if approval else True)]
     total = sum((r["rate"] or 0) for r in payable if not r["removed"]) if all(r["rate"] is not None for r in payable) else None
     week_done = monday + timedelta(days=6) < today
-    return render(request, "participants/results_approval.html", context(request, page_title="Participants", active_participant_tab="directory",
+    return render(request, "reporting/results_pay.html", dict(page_title="Results pay",
         staff=staff, staff_label=assignments.staff_name(staff), staff_picker=picker, monday=monday, sunday=monday + timedelta(days=6),
         rows=rows, rates=[(label, f"${amounts[key]}" if amounts.get(key) is not None else None) for key, label in calling.RESULTS], approval=approval, total=total,
         missing_rate=any(r["rate"] is None for r in payable), week_done=week_done,
-        prev_url=reverse("participants:results-approval") + f"?staff={staff.pk}&week={(monday - timedelta(days=7)).isoformat()}",
-        next_url=(reverse("participants:results-approval") + f"?staff={staff.pk}&week={(monday + timedelta(days=7)).isoformat()}") if monday + timedelta(days=7) <= today else "",
-        scorecard_url=reverse("participants:scorecard") + f"?staff={staff.pk}&week={monday.isoformat()}", **calls_tabs(request)))
+        prev_url=reverse("reporting:results-pay") + f"?staff={staff.pk}&week={(monday - timedelta(days=7)).isoformat()}",
+        next_url=(reverse("reporting:results-pay") + f"?staff={staff.pk}&week={(monday + timedelta(days=7)).isoformat()}") if monday + timedelta(days=7) <= today else "",
+        scorecard_url=reverse("recruiting:calls-scorecard") + f"?staff={staff.pk}&week={monday.isoformat()}",
+        payroll_url=reverse("reporting:payroll", args=[monday.isoformat()])))
+
+
+# ---- Recruiting → Calls → Assign people -----------------------------------
+
+ASSIGN_FILTERS = ("q", "channel", "event", "acquired_from", "acquired_to", "trade_interest", "location", "employment", "sort")
+
+
+@workspace
+@require_http_methods(["GET", "POST"])
+def assign_people(request):
+    """Pick people to give a recruiter: tick a few, or take everyone matching the filters."""
+    if not manager(request.user):
+        raise PermissionDenied
+    from django.shortcuts import redirect
+    from .discovery import discover
+    params = request.GET.copy()
+    params.setdefault("sort", "newest")
+    shown = params.get("assigned", "unassigned")
+    try:
+        form, population, criteria = discover(request.user, {k: v for k, v in params.items() if k in ASSIGN_FILTERS})
+    except ValidationError:
+        form, population = None, None
+    if population is None:
+        from .models import Participant
+        population = Participant.objects.none()
+    open_rows = assignments.live()
+    if shown == "unassigned":
+        population = population.exclude(pk__in=open_rows.values("participant_id"))
+    elif shown != "any":
+        population = population.filter(pk__in=open_rows.filter(assigned_to_id=shown).values("participant_id"))
+    here = request.get_full_path()
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if request.POST.get("scope") == "all":
+            ids = list(population.values_list("pk", flat=True)[:assignments.MAX_BATCH + 1])
+        else:
+            ids = [int(v) for v in request.POST.getlist("people") if v.isdigit()]
+        try:
+            if not ids:
+                raise ValidationError("Tick at least one person first.")
+            if len(ids) > assignments.MAX_BATCH:
+                raise ValidationError(f"That's more than {assignments.MAX_BATCH} people. Narrow the filters first.")
+            if action == "release":
+                done = sum(1 for pk in ids if assignments.release(actor=request.user, participant_id=pk))
+                messages.success(request, f"Released {done} {'person' if done == 1 else 'people'} back to the pool.")
+            else:
+                value = request.POST.get("assignee", "")
+                chosen = next((u for u in assignments.assignable_staff() if str(u.pk) == value), None)
+                if not chosen:
+                    raise ValidationError("Choose who to assign them to.")
+                done, skipped = assignments.assign(actor=request.user, participant_ids=ids, assignee=chosen,
+                                                   take_over=request.POST.get("take_over") == "1")
+                note = f" {skipped} skipped (already assigned)." if skipped else ""
+                messages.success(request, f"Assigned {done} {'person' if done == 1 else 'people'} to {assignments.staff_name(chosen)}.{note}")
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+        return redirect(here)
+    total = population.count()
+    page = Paginator(population if population.ordered else population.order_by("-pk"), 50).get_page(request.GET.get("page"))
+    current = assignments.current_map([p.pk for p in page.object_list])
+    rows = [dict(person=p, assigned=assignments.staff_name(current[p.pk].assigned_to) if p.pk in current else "") for p in page.object_list]
+    staff_options = [dict(id=str(u.pk), name=assignments.staff_name(u)) for u in assignments.assignable_staff()]
+    keep = request.GET.copy()
+    keep.pop("page", None)
+    return recruiting_page(request, "participants/calls_assign.html", page_title="Recruiting", form=form, rows=rows, page_obj=page,
+        total=total, shown=shown, staff_options=staff_options, max_batch=assignments.MAX_BATCH, keep_query=keep.urlencode(),
+        filter_fields=[form[name] for name in ASSIGN_FILTERS if form is not None and name in form.fields and name != "sort"],
+        sort_field=form["sort"] if form is not None else None, can_assign_people=True, own_list=True, staff=request.user)

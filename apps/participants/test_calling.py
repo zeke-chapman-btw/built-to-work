@@ -53,7 +53,7 @@ class CallingTests(TestCase):
     def test_my_calls_lists_assigned_people_and_call_backs_first(self):
         self.client.force_login(self.intern, backend=BACKEND)
         self.assertEqual(self.log_call(self.bob, "call_back", call_back_on=timezone.localdate().isoformat()).status_code, 302)
-        page = self.client.get(reverse("participants:my-calls"))
+        page = self.client.get(reverse("recruiting:calls"))
         self.assertEqual(page.status_code, 200)
         rows = list(page.context["page_obj"])
         self.assertEqual([r["person"] for r in rows], [self.bob, self.ann])
@@ -80,16 +80,16 @@ class CallingTests(TestCase):
 
     def test_people_who_dont_work_people_cant_open_my_calls(self):
         self.client.force_login(self.event_staff, backend=BACKEND)
-        self.assertIn(self.client.get(reverse("participants:my-calls")).status_code, (302, 403))
+        self.assertIn(self.client.get(reverse("recruiting:calls")).status_code, (302, 403))
 
     def test_only_managers_see_someone_elses_list_and_scorecard(self):
         self.client.force_login(self.other, backend=BACKEND)
-        self.assertEqual(self.client.get(reverse("participants:my-calls") + f"?staff={self.intern.pk}").status_code, 403)
-        self.assertEqual(self.client.get(reverse("participants:scorecard") + f"?staff={self.intern.pk}").status_code, 403)
+        self.assertEqual(self.client.get(reverse("recruiting:calls") + f"?staff={self.intern.pk}").status_code, 403)
+        self.assertEqual(self.client.get(reverse("recruiting:calls-scorecard") + f"?staff={self.intern.pk}").status_code, 403)
         self.client.force_login(self.manager, backend=BACKEND)
-        page = self.client.get(reverse("participants:my-calls") + f"?staff={self.intern.pk}")
+        page = self.client.get(reverse("recruiting:calls") + f"?staff={self.intern.pk}")
         self.assertContains(page, "Sam Intern")
-        self.assertEqual(self.client.get(reverse("participants:scorecard") + f"?staff={self.intern.pk}").status_code, 200)
+        self.assertEqual(self.client.get(reverse("recruiting:calls-scorecard") + f"?staff={self.intern.pk}").status_code, 200)
 
     def test_scorecard_counts_activity_and_results(self):
         self.client.force_login(self.intern, backend=BACKEND)

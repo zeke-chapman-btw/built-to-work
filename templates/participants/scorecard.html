@@ -1,11 +1,5 @@
-{% extends 'shared/workspace_landing.html' %}{% load static ui_patterns participant_calls %}
-{% block workspace_body_class %}has-event-resource-context has-operations-context has-participant-workspace has-corrective-p2 has-participants-pass3{% endblock %}
-{% block workspace_class %}people-explorer people-workspace event-workspace-stack operations-design btw-ui btw-section-surface{% endblock %}
-{% block workspace_id %}scorecard{% endblock %}
-{% block extra_head %}{{ block.super }}{% include 'internal/ui/design_workspace_assets.html' %}<link rel="stylesheet" href="{% static 'internal/css/participant_workspace.css' %}?v=person-directory-8">{% include 'internal/ui/corrective_p2_assets.html' %}<link rel="stylesheet" href="{% static 'participants/my_calls.css' %}?v=2">{% endblock %}
-{% block workspace_actions %}{% if can_assign_people %}<a class="button secondary" href="{% url 'participants:results-approval' %}?staff={{ staff.pk }}&amp;week={{ monday|date:'Y-m-d' }}">Results pay</a>{% endif %}<a class="button secondary" href="{{ my_calls_url }}">{% if own %}My calls{% else %}{{ staff_label }}'s calls{% endif %}</a>{% endblock %}
-{% block workspace_filters %}{% include 'crm/directory_sections.html' %}{% endblock %}
-{% block workspace_content %}
+{% extends 'participants/calls_base.html' %}{% load ui_patterns participant_calls %}
+{% block calls_content %}
 <section class="mc-head">
   <div><h2>Scorecard · {% if own %}You{% else %}{{ staff_label }}{% endif %}</h2><p class="hv2-muted">Week of {{ monday|date:'M j' }} – {{ sunday|date:'M j, Y' }}. Called, Talked and Profiles count people; texts and emails count messages. Results are counted automatically from the app.</p></div>
   <div class="mc-week">{% if staff_picker %}<form method="get" class="mc-picker"><label for="sc-staff">Show</label><select id="sc-staff" name="staff" onchange="this.form.submit()">{% for s in staff_picker %}<option value="{{ s.id }}"{% if s.selected %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select><input type="hidden" name="week" value="{{ monday|date:'Y-m-d' }}"></form>{% endif %}<a class="button secondary" href="{{ prev_url }}">← Earlier week</a>{% if next_url %}<a class="button secondary" href="{{ next_url }}">Later week →</a>{% endif %}</div>

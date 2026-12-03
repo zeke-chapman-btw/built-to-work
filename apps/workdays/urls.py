@@ -17,6 +17,7 @@ urlpatterns=[
  path('trips/<uuid:trip_id>/<str:action>/',views.trip_action,name='trip-action'),
  path('reports/',views.report,name='reports'),
  path('compensation/',views.settings,name='settings'),
+ path('compensation/results-rates/',__import__('apps.participants.calling_views',fromlist=['results_rates']).results_rates,name='results-rates'),
  path('compensation/roles/add/',views.role_edit,name='role-add'),
  path('compensation/roles/<uuid:role_id>/',views.role_edit,name='role-edit'),
  path('compensation/rates/<str:kind>/',views.rate_edit,name='rate-edit'),

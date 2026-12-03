@@ -1,7 +1,7 @@
 /* My calls + Scorecard (participants). Reuses card, chip, metric and table patterns. */
 body.internal-app #main-content .mc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:4px 0 14px}
-body.internal-app.has-participant-workspace.has-participants-pass3 #main-content .people-workspace .mc-head h2{margin:0 0 4px;font-size:20px;line-height:28px}
-body.internal-app.has-participant-workspace.has-participants-pass3 #main-content .people-workspace h2.mc-card-title{font-size:16px;line-height:24px;margin:0 0 12px}
+body.internal-app #main-content .mc-page .mc-head h2{margin:0 0 4px;font-size:20px;line-height:28px}
+body.internal-app #main-content .mc-page h2.mc-card-title{font-size:16px;line-height:24px;margin:0 0 12px}
 body.internal-app #main-content .mc-head p{margin:0;max-width:720px;font-size:13px}
 body.internal-app #main-content .mc-picker,body.internal-app #main-content .mc-week{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 body.internal-app #main-content .mc-picker label{font-size:13px;color:#555}
@@ -28,6 +28,24 @@ body.internal-app #main-content .mc-missing{display:block;margin-top:6px;font-si
 body.internal-app #main-content .mc-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 body.internal-app #main-content .mc-pages{display:flex;justify-content:center;align-items:center;gap:12px;margin:16px 0}
 body.internal-app #main-content .mc-card-title{font-size:16px;margin:0 0 12px}
-body.internal-app #main-content #scorecard .btw-table tfoot td,body.internal-app #main-content #scorecard .btw-table tfoot th{border-top:2px solid #e2e5e9;font-weight:600}
+body.internal-app #main-content .mc-page .btw-table tfoot td,body.internal-app #main-content .mc-page .btw-table tfoot th{border-top:2px solid #e2e5e9;font-weight:600}
 @media (max-width:900px){body.internal-app #main-content .mc-row{grid-template-columns:1fr}body.internal-app #main-content .mc-actions{justify-content:flex-start}}
-body.internal-app #main-content #scorecard .btw-table th{white-space:nowrap}
+body.internal-app #main-content .mc-page .btw-table th{white-space:nowrap}
+body.internal-app #main-content .mc-subnav{margin:10px 0 2px}
+body.internal-app #main-content .mc-subnav a{font-size:13px;padding:7px 12px;border-radius:999px;border:1px solid #d6dade;background:#fff;color:#3d4450;text-decoration:none}
+body.internal-app #main-content .mc-subnav a[aria-current]{font-weight:600;border-color:#ac1929;background:#fdf1f2;color:#ac1929}
+body.internal-app #main-content .ma-filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 14px;align-items:end}
+body.internal-app #main-content .ma-filters label{display:block;font-size:12px;color:#555;margin-bottom:4px}
+body.internal-app #main-content .ma-filters input,body.internal-app #main-content .ma-filters select{width:100%;min-height:38px;padding:6px 10px;border:1px solid #cfd4da;border-radius:7px;background:#fff;font:inherit}
+body.internal-app #main-content .ma-filter-actions{display:flex;gap:8px;align-items:end}
+body.internal-app #main-content .ma-bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;background:#fff;border-bottom:1px solid #e7e9ec}
+body.internal-app #main-content .ma-bar select{min-height:38px;padding:6px 10px;border:1px solid #cfd4da;border-radius:7px;background:#fff;font:inherit}
+body.internal-app #main-content .ma-bar .ma-scope{display:flex;gap:12px;font-size:13px}
+body.internal-app #main-content .ma-row{display:grid;grid-template-columns:36px minmax(200px,1.4fr) minmax(140px,1fr) minmax(140px,1fr) minmax(150px,1fr);gap:12px;align-items:center;padding:10px 16px;border-bottom:1px solid #eef0f2;font-size:14px}
+body.internal-app #main-content .ma-row.ma-head{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#6b7280;background:#f8f9fa}
+body.internal-app #main-content .ma-row input[type=checkbox]{width:18px;height:18px}
+body.internal-app #main-content .ma-row small{display:block;color:#777;font-size:12px}
+@media (max-width:900px){body.internal-app #main-content .ma-row{grid-template-columns:36px 1fr}body.internal-app #main-content .ma-row>:nth-child(n+3){grid-column:2}}
+body.internal-app #main-content .pw-page.mc-page .card{padding:16px 18px}
+body.internal-app #main-content .mc-approve{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:12px}
+body.internal-app #main-content .ma-bar select[name=assignee]{width:auto;min-width:200px}

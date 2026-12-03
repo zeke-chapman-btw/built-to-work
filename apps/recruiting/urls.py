@@ -1,3 +1,4 @@
+from apps.participants import calling_views
 from django.urls import path
 from . import views, matching_views, workflow_views, job_views, employer_views, workforce_views
 
@@ -7,6 +8,9 @@ urlpatterns = [
     path('disclosures/<uuid:disclosure_id>/members/<uuid:membership_id>/',employer_views.member_permission,name='disclosure-member'),
     path('people/<int:participant_id>/sharing-withdrawal/',employer_views.withdrawal,name='sharing-withdrawal'),
     path('',workflow_views.overview,name='overview'),
+    path('calls/',calling_views.my_calls,name='calls'),
+    path('calls/scorecard/',calling_views.scorecard,name='calls-scorecard'),
+    path('calls/assign/',calling_views.assign_people,name='calls-assign'),
     path('workforce-needs/',workforce_views.directory,name='workforce-needs'),
     path('campaigns/',workflow_views.campaigns,name='campaigns'),
     path('campaigns/<uuid:campaign_id>/',workflow_views.campaign_detail,name='campaign-detail'),

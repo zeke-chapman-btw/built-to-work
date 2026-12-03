@@ -9,6 +9,7 @@ urlpatterns=[
  path("events/<uuid:event_id>/people/",views.event_participants,name="event-people"),
  path("events/<uuid:event_id>/figures/new/",views.manual_figure,name="figure-new"),
  path("events/<uuid:event_id>/figures/<uuid:figure_id>/",views.manual_figure,name="figure-edit"),
+ path("results-pay/",__import__("apps.participants.calling_views",fromlist=["results_approval"]).results_approval,name="results-pay"),
  path("payroll/start/",views.payroll_start,name="payroll-start"),
  path("payroll/<str:starts_on>/",views.payroll_detail,name="payroll"),
  path("adjustments/new/",views.adjustment,name="adjustment-new"),

@@ -1,0 +1,25 @@
+{% extends 'participants/calls_base.html' %}{% load people_ui %}
+{% block calls_content %}
+<section class="mc-head"><div><h2>Assign people</h2><p class="hv2-muted">Find people, tick the ones you want (or take everyone that matches), and give them to a recruiter. Each person belongs to one recruiter at a time. You can also assign one person from their profile.</p></div></section>
+<form method="get" class="card ma-filters-card"><div class="ma-filters">
+  <div><label for="ma-assigned">Show</label><select id="ma-assigned" name="assigned"><option value="unassigned"{% if shown == 'unassigned' %} selected{% endif %}>Not assigned to anyone</option><option value="any"{% if shown == 'any' %} selected{% endif %}>Everyone</option>{% for s in staff_options %}<option value="{{ s.id }}"{% if shown == s.id %} selected{% endif %}>Assigned to {{ s.name }}</option>{% endfor %}</select></div>
+  {% for field in filter_fields %}<div><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+  {% if sort_field %}<div><label for="{{ sort_field.id_for_label }}">Sort</label>{{ sort_field }}</div>{% endif %}
+  <div class="ma-filter-actions"><button class="button secondary" type="submit">Apply filters</button><a class="button secondary" href="{% url 'recruiting:calls-assign' %}">Clear</a></div>
+</div></form>
+<form method="post" class="card mc-list" id="ma-form">{% csrf_token %}
+  <div class="ma-bar">
+    <strong>{{ total }} {{ total|pluralize:'person,people' }} match</strong>
+    <span class="ma-scope"><label><input type="radio" name="scope" value="ticked" checked> Only the ones I tick</label>{% if total <= max_batch %}<label><input type="radio" name="scope" value="all"> All {{ total }} that match</label>{% endif %}</span>
+    <select name="assignee" aria-label="Assign to"><option value="">Assign to…</option>{% for s in staff_options %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select>
+    <label><input type="checkbox" name="take_over" value="1"> Take over people assigned to someone else</label>
+    <button class="button button-primary" type="submit" name="action" value="assign">Assign</button>
+    <button class="button secondary" type="submit" name="action" value="release">Release</button>
+  </div>
+  <div class="ma-row ma-head"><span><input type="checkbox" aria-label="Tick everyone on this page" data-tick-all></span><span>Person</span><span>Phone</span><span>Found us</span><span>Assigned to</span></div>
+  {% for row in rows %}{% with p=row.person %}<label class="ma-row"><input type="checkbox" name="people" value="{{ p.pk }}"><span><strong>{{ p }}</strong>{% if p.city or p.state %}<small>{{ p.city }}{% if p.city and p.state %}, {% endif %}{{ p.state }}</small>{% endif %}</span><span>{% if p.contact_phone %}{{ p.contact_phone|people_phone }}{% else %}<span class="pv-unset">—</span>{% endif %}</span><span>{% if p.acquisition %}{{ p.acquisition.get_channel_display }}{% if p.acquisition.acquired_at %}<small>{{ p.acquisition.acquired_at|date:'M j, Y' }}</small>{% endif %}{% else %}<span class="pv-unset">—</span>{% endif %}</span><span>{% if row.assigned %}<span class="pl-chip pl-assigned">{{ row.assigned }}</span>{% else %}<span class="pv-unset">—</span>{% endif %}</span></label>{% endwith %}
+  {% empty %}<div class="btw-empty-state"><strong>Nobody matches</strong><p>Try clearing a filter, or choose "Everyone" under Show.</p></div>{% endfor %}
+</form>
+{% if page_obj.has_other_pages %}<nav class="mc-pages" aria-label="Pages">{% if page_obj.has_previous %}<a class="button secondary" href="?{{ keep_query }}&amp;page={{ page_obj.previous_page_number }}">← Previous</a>{% endif %}<span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="button secondary" href="?{{ keep_query }}&amp;page={{ page_obj.next_page_number }}">Next →</a>{% endif %}</nav>{% endif %}
+<script>(()=>{const all=document.querySelector('[data-tick-all]');if(all)all.addEventListener('change',()=>document.querySelectorAll('#ma-form input[name=people]').forEach(c=>c.checked=all.checked));const f=document.getElementById('ma-form');f&&f.addEventListener('submit',e=>{const b=e.submitter;if(b&&b.value==='release'&&!confirm('Release the chosen people back to the pool?'))e.preventDefault()})})();</script>
+{% endblock %}

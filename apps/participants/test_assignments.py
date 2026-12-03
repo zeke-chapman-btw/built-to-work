@@ -110,20 +110,26 @@ class AssignmentTests(TestCase):
 
     def test_recruiters_cannot_assign(self):
         self.client.force_login(self.intern, backend=BACKEND)
-        self.assertEqual(self.client.get(reverse("participants:assign-people")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("recruiting:calls-assign")).status_code, 403)
         self.assertEqual(self.client.get(reverse("participants:person-assignment", args=[self.ann.pk])).status_code, 403)
 
-    def test_manager_assigns_search_results_and_releases(self):
+    def test_manager_assigns_from_recruiting_and_releases(self):
         self.client.force_login(self.manager, backend=BACKEND)
-        url = reverse("participants:assign-people") + "?q=Ann"
-        page = self.client.get(url)
-        self.assertContains(page, "1 person matches")
-        response = self.client.post(url, {"assignee": str(self.intern.pk)})
+        page = self.client.get(reverse("recruiting:calls-assign"))
+        self.assertContains(page, "Ann Assigned")
+        # Tick one person.
+        response = self.client.post(reverse("recruiting:calls-assign"), {"people": [str(self.ann.pk)], "assignee": str(self.intern.pk), "action": "assign"})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(assignments.current_for(self.ann.pk).assigned_to, self.intern)
         self.assertIsNone(assignments.current_for(self.bob.pk))
+        # Everyone matching a search ("unassigned" is the default view, so Ann isn't included).
+        url = reverse("recruiting:calls-assign") + "?q=Unassigned"
+        self.client.post(url, {"scope": "all", "assignee": str(self.other.pk), "action": "assign"})
+        self.assertEqual(assignments.current_for(self.bob.pk).assigned_to, self.other)
         listing = self.client.get(reverse("participants:staff-directory"))
         self.assertContains(listing, "Assigned · Sam Intern")
+        self.client.post(reverse("recruiting:calls-assign") + "?assigned=any", {"people": [str(self.bob.pk)], "action": "release"})
+        self.assertIsNone(assignments.current_for(self.bob.pk))
         release = self.client.post(reverse("participants:person-assignment", args=[self.ann.pk]), {"assignee": ""})
         self.assertEqual(release.status_code, 302)
         self.assertIsNone(assignments.current_for(self.ann.pk))

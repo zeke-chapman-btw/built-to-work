@@ -87,13 +87,13 @@ class ResultsPayTests(TestCase):
 
     def test_only_managers_open_the_approval_page(self):
         self.client.force_login(self.intern, backend=BACKEND)
-        self.assertEqual(self.client.get(reverse("participants:results-approval")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("reporting:results-pay")).status_code, 403)
         self.client.force_login(self.jason, backend=BACKEND)
-        page = self.client.get(reverse("participants:results-approval") + f"?staff={self.intern.pk}&week={self.monday.isoformat()}")
+        page = self.client.get(reverse("reporting:results-pay") + f"?staff={self.intern.pk}&week={self.monday.isoformat()}")
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "Culture Index completed")
         self.set_rates()
-        response = self.client.post(reverse("participants:results-approval") + f"?staff={self.intern.pk}&week={self.monday.isoformat()}",
+        response = self.client.post(reverse("reporting:results-pay") + f"?staff={self.intern.pk}&week={self.monday.isoformat()}",
                                     {"action": "approve", "remove": [f"culture_index:{self.people[0].pk}"]})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(ResultsPayLine.objects.filter(is_active=True).count(), 2)

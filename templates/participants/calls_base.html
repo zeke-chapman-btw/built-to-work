@@ -1,0 +1,6 @@
+{% extends 'shared/workspace_landing.html' %}{% load static %}
+{% block workspace_class %}btw-workspace recruiting-workspace btw-ui{% endblock %}
+{% block extra_head %}{{ block.super }}<link rel="stylesheet" href="{% static 'recruiting/workspace.css' %}?v=rc-6"><link rel="stylesheet" href="{% static 'internal/css/participant_workspace.css' %}?v=person-directory-8"><link rel="stylesheet" href="{% static 'participants/my_calls.css' %}?v=4">{% endblock %}
+{% block workspace_selection_kind %}sections{% endblock %}
+{% block workspace_selection %}{% include 'recruiting/navigation.html' %}{% include 'recruiting/calls_nav.html' %}{% endblock %}
+{% block workspace_content %}<div class="mc-page">{% block calls_content %}{% endblock %}</div>{% include 'internal/ui/event_editor_assets.html' %}{% endblock %}

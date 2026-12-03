@@ -9,7 +9,7 @@
 {% block workspace_content %}
 
 
-{% if selected_tab == 'payroll' %}<div class="r17-actions"><a class="button button-primary" href="{% url 'reporting:payroll-start' %}">Compile a week</a><a class="button secondary" href="{% url 'reporting:adjustment-new' %}">Record incentive / adjustment</a><a href="{% url 'workdays:reports' %}">Existing workday &amp; mileage records →</a></div>{% endif %}
+{% if selected_tab == 'payroll' %}<div class="r17-actions"><a class="button button-primary" href="{% url 'reporting:payroll-start' %}">Compile a week</a><a class="button secondary" href="{% url 'reporting:adjustment-new' %}">Record incentive / adjustment</a><a class="button secondary" href="{% url 'reporting:results-pay' %}">Results pay (recruiters)</a><a href="{% url 'workdays:reports' %}">Existing workday &amp; mileage records →</a></div>{% endif %}
 {% if selected_tab == 'highlights' %}
 {% if highlight_cards %}<section aria-labelledby="highlights-metrics-title"><h2 id="highlights-metrics-title">Key metrics</h2>{% include 'reporting/cards.html' with cards=highlight_cards compact_cards=True %}</section>{% endif %}
 

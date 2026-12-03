@@ -215,7 +215,11 @@ def settings(request):
     roles=list(StaffRole.objects.order_by('-is_active',*ROLE_ORDER))
     for role in roles:role.current_rate=svc.rate_for('role',today,role)
     rates=CompensationRate.objects.select_related('role','created_by')
-    return page(request,'settings',page_title='Pay',roles=roles,rates=Paginator(rates,40).get_page(request.GET.get('page')),per_diem=svc.rate_for('per_diem',today),mileage=svc.rate_for('mileage',today),origin=ORIGIN)
+    from apps.reporting.results_pay import rates as result_rates
+    from apps.reporting.models import RESULT_KINDS
+    current=result_rates()
+    results=[dict(label=label,amount=current.get(key)) for key,label in RESULT_KINDS]
+    return page(request,'settings',page_title='Pay',roles=roles,rates=Paginator(rates,40).get_page(request.GET.get('page')),per_diem=svc.rate_for('per_diem',today),mileage=svc.rate_for('mileage',today),origin=ORIGIN,result_rates=results)
 
 @staff_view
 def role_edit(request,role_id=None):

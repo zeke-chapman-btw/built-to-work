@@ -1,11 +1,5 @@
-{% extends 'shared/workspace_landing.html' %}{% load static ui_patterns people_ui %}
-{% block workspace_body_class %}has-event-resource-context has-operations-context has-participant-workspace has-corrective-p2 has-participants-pass3{% endblock %}
-{% block workspace_class %}people-explorer people-workspace event-workspace-stack operations-design btw-ui btw-section-surface{% endblock %}
-{% block workspace_id %}my-calls{% endblock %}
-{% block extra_head %}{{ block.super }}{% include 'internal/ui/design_workspace_assets.html' %}<link rel="stylesheet" href="{% static 'internal/css/participant_workspace.css' %}?v=person-directory-8">{% include 'internal/ui/corrective_p2_assets.html' %}{% include 'crm/assets.html' %}<link rel="stylesheet" href="{% static 'participants/my_calls.css' %}?v=2">{% endblock %}
-{% block workspace_actions %}<a class="button secondary" href="{% url 'participants:scorecard' %}{% if not own_list %}?staff={{ staff.pk }}{% endif %}">Scorecard</a>{% endblock %}
-{% block workspace_filters %}{% include 'crm/directory_sections.html' %}{% endblock %}
-{% block workspace_content %}
+{% extends 'participants/calls_base.html' %}{% load ui_patterns people_ui %}
+{% block calls_content %}
 <section class="mc-head">
   <div><h2>{% if own_list %}My calls{% else %}{{ staff_label }}'s calls{% endif %}</h2><p class="hv2-muted">People assigned to {% if own_list %}you{% else %}{{ staff_label }}{% endif %}. Call-backs due come first, then people not contacted yet. An assignment ends after {{ activity_days }} days without a call, text, email or profile update.</p></div>
   {% if staff_picker %}<form method="get" class="mc-picker"><label for="mc-staff">Show</label><select id="mc-staff" name="staff" onchange="this.form.submit()">{% for s in staff_picker %}<option value="{{ s.id }}"{% if s.selected %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select><noscript><button class="button secondary" type="submit">Show</button></noscript></form>{% endif %}
@@ -37,5 +31,4 @@
 {% endfor %}
 </section>
 {% if page_obj.has_other_pages %}<nav class="mc-pages" aria-label="Pages">{% if page_obj.has_previous %}<a class="button secondary" href="?{% if not own_list %}staff={{ staff.pk }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">← Previous</a>{% endif %}<span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a class="button secondary" href="?{% if not own_list %}staff={{ staff.pk }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next →</a>{% endif %}</nav>{% endif %}
-{% include 'internal/ui/event_editor_assets.html' %}
 {% endblock %}
