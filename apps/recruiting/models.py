@@ -202,6 +202,8 @@ class CandidateOpportunity(UUIDModel, TimestampedModel):
     selected_need_revision = models.ForeignKey('customers.WorkforceNeedRevision', on_delete=models.PROTECT, related_name='selected_recruiting_candidates')
     selection_rationale = models.CharField(max_length=500)
     merged_into = models.ForeignKey('self', null=True, blank=True, on_delete=models.PROTECT, related_name='historical_alias_records')
+    hired_on = models.DateField(null=True, blank=True, help_text='The day they were hired. Hire counts use this date.')
+    start_on = models.DateField(null=True, blank=True, help_text='Their first day of work, if known.')
     class Meta:
         constraints = [models.UniqueConstraint(fields=['opportunity', 'participant'], condition=Q(active=True), name='recruiting_active_candidate_position'),
             models.CheckConstraint(condition=Q(active=True,outcome='') | Q(active=False,outcome__in=['hired','not_selected','withdrawn','identity_collision']), name='recruiting_candidate_outcome_state')]

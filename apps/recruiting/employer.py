@@ -295,14 +295,15 @@ def confirm_hire(*,actor,feedback_id,expected_candidate_revision,why):
         if event.confirmed_at:return candidate
         if not valid_disclosure(grant_query().get(pk=event.disclosure_id)):raise ValidationError('This release requires review before confirming the reported outcome.')
         if candidate.outcome=='hired':current_revision(candidate,expected_candidate_revision)
-        else:candidate=transition(actor=actor,candidate_id=candidate.pk,stage_key='hired',expected_revision=expected_candidate_revision,why=why,confirm_hired=True)
+        else:candidate=transition(actor=actor,candidate_id=candidate.pk,stage_key='hired',expected_revision=expected_candidate_revision,why=why,confirm_hired=True,
+            hired_on=event.on_date if event.on_date and event.on_date<=timezone.localdate() else None)
         event.confirmed_by=actor;event.confirmed_at=timezone.now();event.confirmation_reason=reason(why);event.save()
         audit(actor,'employer.hire_confirmed',event,data={'candidate':str(candidate.pk),'official_outcome':'hired'},why=why)
-        _record_placement(actor,candidate,event)
+        record_placement(actor,candidate,event.on_date or candidate.start_on or candidate.hired_on)
         return candidate
 
 
-def _record_placement(actor,candidate,event):
+def record_placement(actor,candidate,started_on=None):
     """A confirmed hire goes into the person's work history, marked as placed by Built to Work."""
     from apps.participants.workspace_models import ParticipantWorkExperience
     need=candidate.opportunity.need
@@ -314,7 +315,7 @@ def _record_placement(actor,candidate,event):
         return
     where=', '.join(x for x in (getattr(revision,'city','') or '',getattr(revision,'location_state','') or '') if x)
     entry=ParticipantWorkExperience(participant_id=candidate.participant_id,employer=company[:200],role=role,location=where[:200],
-        started_on=event.on_date or timezone.localdate(),is_current=True,description='Placed by Built to Work.',
+        started_on=started_on or timezone.localdate(),is_current=True,description='Placed by Built to Work.',
         source_reference=reference,created_by=actor,updated_by=actor)
     entry.source='placement'
     entry.save()

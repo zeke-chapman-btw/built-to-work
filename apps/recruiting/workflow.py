@@ -1,5 +1,6 @@
 """Explicit staff workflow; Tasks and audit remain the established systems."""
 import uuid
+from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError, PermissionDenied
 from django.db.models import Max
@@ -25,7 +26,7 @@ def candidate_for(actor, candidate_id, *, write=False, lock=False):
     return row
 
 
-def transition(*,actor,candidate_id,stage_key,expected_revision,why,confirm_hired=False):
+def transition(*,actor,candidate_id,stage_key,expected_revision,why,confirm_hired=False,hired_on=None,start_on=None):
     with policy_transaction():
         actor=fresh_staff(actor)
         row=candidate_for(actor,candidate_id,write=True,lock=True)
@@ -42,8 +43,38 @@ def transition(*,actor,candidate_id,stage_key,expected_revision,why,confirm_hire
         previous=row.stage_id
         row.stage=stage;row.revision+=1
         row.active=stage.semantic=='active';row.outcome='' if row.active else stage.semantic
+        data={'from':previous,'to':stage.key,'outcome':row.outcome,'btw_hiring_confirmation':stage.semantic=='hired'}
+        if stage.semantic=='hired':
+            _check_hire_dates(hired_on,start_on)
+            row.hired_on=hired_on or timezone.localdate();row.start_on=start_on
+            data.update(hired_on=row.hired_on.isoformat(),start_on=row.start_on.isoformat() if row.start_on else None)
         row.save()
-        audit(actor,'candidate.stage_changed',row,data={'from':previous,'to':stage.key,'outcome':row.outcome,'btw_hiring_confirmation':stage.semantic=='hired'},why=reason(why))
+        audit(actor,'candidate.stage_changed',row,data=data,why=reason(why))
+        if stage.semantic=='hired':
+            from .employer import record_placement
+            record_placement(actor,row,row.start_on or row.hired_on)
+        return row
+
+
+def _check_hire_dates(hired_on,start_on):
+    if hired_on and hired_on>timezone.localdate()+timedelta(days=1):
+        raise ValidationError('The hire date can\'t be in the future.')
+    if hired_on and start_on and start_on<hired_on-timedelta(days=60):
+        raise ValidationError('The start date is long before the hire date. Check both dates.')
+
+
+def set_hire_dates(*,actor,candidate_id,expected_revision,hired_on,start_on,why):
+    """Fix or fill in the hire and start dates of someone already hired."""
+    with policy_transaction():
+        actor=fresh_staff(actor)
+        row=candidate_for(actor,candidate_id,write=True,lock=True)
+        current_revision(row,expected_revision)
+        if row.outcome!='hired':raise ValidationError('Only a hired person has hire dates.')
+        if not hired_on:raise ValidationError('Enter the hire date.')
+        _check_hire_dates(hired_on,start_on)
+        before={'hired_on':row.hired_on.isoformat() if row.hired_on else None,'start_on':row.start_on.isoformat() if row.start_on else None}
+        row.hired_on=hired_on;row.start_on=start_on;row.revision+=1;row.save()
+        audit(actor,'candidate.hire_dates_changed',row,before=before,data={'hired_on':hired_on.isoformat(),'start_on':start_on.isoformat() if start_on else None},why=reason(why))
         return row
 
 

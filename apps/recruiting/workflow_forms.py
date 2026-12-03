@@ -27,8 +27,23 @@ class VersionReasonForm(OptionalReasonMixin, forms.Form):
 class StageChangeForm(VersionReasonForm):
     stage=forms.ModelChoiceField(queryset=RecruitingStage.objects.filter(is_active=True),empty_label=None,widget=forms.RadioSelect(attrs={'class':'btw-chip-choices'}))
     confirm_hired=forms.BooleanField(required=False,label='They were actually hired',widget=forms.CheckboxInput(attrs={'data-show-when':'stage=hired'}))
+    hired_on=forms.DateField(required=False,label='Hire date',help_text='The day they were hired. Hire counts use this date.',
+        widget=forms.DateInput(attrs={'type':'date','data-show-when':'stage=hired'}))
+    start_on=forms.DateField(required=False,label='Start date (if known)',help_text='Their first day of work.',
+        widget=forms.DateInput(attrs={'type':'date','data-show-when':'stage=hired'}))
     def __init__(self,*args,**kwargs):
         super().__init__(*args,**kwargs);self.fields['stage'].label_from_instance=lambda obj:obj.label
+    def clean(self):
+        data=super().clean()
+        stage=data.get('stage')
+        if stage and stage.semantic=='hired' and not data.get('hired_on'):
+            self.add_error('hired_on','Enter the hire date.')
+        return data
+
+
+class HireDatesForm(VersionReasonForm):
+    hired_on=forms.DateField(label='Hire date',help_text='The day they were hired. Hire counts use this date.',widget=forms.DateInput(attrs={'type':'date'}))
+    start_on=forms.DateField(required=False,label='Start date (if known)',help_text='Their first day of work.',widget=forms.DateInput(attrs={'type':'date'}))
 
 
 class ReassignmentForm(VersionReasonForm):

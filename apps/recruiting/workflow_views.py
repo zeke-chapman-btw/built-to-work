@@ -16,7 +16,7 @@ from .access import fresh_staff,person
 from .foundation import readiness,audit,group_positions
 from .selection import opportunities_for,opportunity_for,conflict_set,candidate_gates
 from .models import (CandidateOpportunity,CandidateInterest,RecruitingStage,WorkforceRequest,IdentityConsolidation,EmployerCandidateFeedback,RecruitingTaskLink)
-from .workflow_forms import (StageChangeForm,ReassignmentForm,CollaborationForm,PublicationForm,
+from .workflow_forms import (StageChangeForm,HireDatesForm,ReassignmentForm,CollaborationForm,PublicationForm,
     OutreachForm,ReviewForm,FollowupForm,StageConfigurationForm)
 from . import workflow
 
@@ -70,8 +70,8 @@ def _overview_extras(items,candidates):
     openings=sum(p['openings'] or 0 for p in positions)
     return dict(to_contact_count=to_contact.count(),to_contact=to_contact[:5],waiting_count=waiting.count(),
         waiting_days=(timezone.now()-oldest).days if oldest else None,
-        hired_month=hired.filter(updated_at__date__gte=month_start).count(),
-        hired_last_month=hired.filter(updated_at__date__gte=last_month_start,updated_at__date__lt=month_start).count(),
+        hired_month=hired.filter(hired_on__gte=month_start).count(),
+        hired_last_month=hired.filter(hired_on__gte=last_month_start,hired_on__lt=month_start).count(),
         positions_rows=positions,funnel=funnel,openings_total=openings,
         customer_count=items.filter(need__status='active').values('need__organization').distinct().count())
 
@@ -150,12 +150,15 @@ def candidate_detail(request,candidate_id):
     edit=request.GET.get('edit','')
     operation=request.POST.get('operation') or (edit if request.method=='POST' else None)
     initial={'expected_revision':row.revision}
-    stage=StageChangeForm(request.POST if operation=='stage' else None,initial={**initial,'stage':row.stage_id})
+    from django.utils import timezone as dj_tz
+    stage=StageChangeForm(request.POST if operation=='stage' else None,initial={**initial,'stage':row.stage_id,'hired_on':dj_tz.localdate()})
+    dates=HireDatesForm(request.POST if operation=='dates' else None,initial={**initial,'hired_on':row.hired_on or dj_tz.localdate(),'start_on':row.start_on})
     reassignment=ReassignmentForm(request.POST if operation=='reassign' else None,initial={**initial,'user':row.assignee_id})
     from django.utils import timezone as dj_tz
     outreach=OutreachForm(request.POST if operation=='outreach' else None,actor=request.recruiting_actor,
         initial={**initial,'contacted_at':dj_tz.localtime().replace(second=0,microsecond=0,tzinfo=None)})
     forms_by_action={'stage':stage,'reassign':reassignment,'outreach':outreach}
+    if row.outcome=='hired':forms_by_action['dates']=dates
     detail_url=reverse('recruiting:candidate-detail',args=[row.pk])
     if request.method=='POST':
         if not editable:raise PermissionDenied
@@ -164,7 +167,8 @@ def candidate_detail(request,candidate_id):
         if form.is_valid():
             d=form.cleaned_data
             try:
-                if operation=='stage':workflow.transition(actor=request.user,candidate_id=row.pk,stage_key=d['stage'].pk,expected_revision=d['expected_revision'],why=d['reason'],confirm_hired=d['confirm_hired'])
+                if operation=='stage':workflow.transition(actor=request.user,candidate_id=row.pk,stage_key=d['stage'].pk,expected_revision=d['expected_revision'],why=d['reason'],confirm_hired=d['confirm_hired'],hired_on=d.get('hired_on'),start_on=d.get('start_on'))
+                elif operation=='dates':workflow.set_hire_dates(actor=request.user,candidate_id=row.pk,expected_revision=d['expected_revision'],hired_on=d['hired_on'],start_on=d.get('start_on'),why=d['reason'])
                 elif operation=='reassign':workflow.reassign(actor=request.user,candidate_id=row.pk,user_id=d['user'],expected_revision=d['expected_revision'],why=d['reason'])
                 else:workflow.record_outreach(actor=request.user,candidate_id=row.pk,expected_revision=d['expected_revision'],operation_id=d['operation_id'],data={**d,'task':d['task'].pk if d['task'] else None})
             except ValidationError as exc:form.add_error(None,exc)
@@ -176,7 +180,7 @@ def candidate_detail(request,candidate_id):
     if edit in forms_by_action and (request.method=='GET' or operation==edit):
         if not editable:raise PermissionDenied
         from apps.internal_ui.record_editors import editor_response
-        titles={'stage':'Change stage','reassign':"Change who's assigned",'outreach':'Log a contact'}
+        titles={'stage':'Change stage','reassign':"Change who's assigned",'outreach':'Log a contact','dates':'Hire and start dates'}
         return editor_response(request,template='recruiting/editor_page.html',panel='internal/ui/record_form_panel.html',context={
             'form':forms_by_action[edit],'page_title':titles[edit],'editor_context':f'{row.participant} · {row.opportunity.need.title}',
             'back':detail_url,'save_label':'Save changes','fields_template':'internal/ui/section_fields.html',

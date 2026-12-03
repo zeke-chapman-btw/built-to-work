@@ -22,6 +22,7 @@
 {% for issue in policy_issues %}<p class="btw-inline-notice">{{ issue }}</p>{% endfor %}
 <div class="cx-tiles" role="group" aria-label="At a glance">
 <div class="cx-tile"><span>Stage</span><strong>{% if candidate.active %}{{ candidate.stage.label }}{% else %}{{ candidate.outcome|default:'Closed' }}{% endif %}</strong></div>
+{% if candidate.outcome == 'hired' %}<div class="cx-tile"><span>Hired</span><strong>{% if candidate.hired_on %}{{ candidate.hired_on|date:'M j, Y' }}{% else %}<span class="pv-unset" aria-label="Not recorded">—</span>{% endif %}</strong><small>{% if candidate.start_on %}Starts {{ candidate.start_on|date:'M j, Y' }}{% else %}Start date not recorded{% endif %}{% if editable %} · <a data-record-editor href="?edit=dates">Change</a>{% endif %}</small></div>{% endif %}
 <div class="cx-tile"><span>Assigned to</span><strong>{% if candidate.assignee %}{{ candidate.assignee }}{% else %}<span class="pv-unset" aria-label="Nobody">—</span>{% endif %}</strong></div>
 <div class="cx-tile"><span>Last contact</span>{% with last=outreach|first %}{% if last %}<strong>{{ last.get_method_display }} · {{ last.contacted_at|date:'M j' }}</strong><small>{{ last.outcome }}</small>{% else %}<strong><span class="pv-unset" aria-label="None yet">—</span></strong>{% endif %}{% endwith %}</div>
 <div class="cx-tile"><span>Employer responses</span><strong>{{ employer_feedback|length }}</strong></div>

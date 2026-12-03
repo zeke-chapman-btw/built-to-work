@@ -185,7 +185,8 @@ def _confirmed_hires(actor,filters):
     logs = AuditLog.objects.annotate(reporting_object_id=Replace("object_id",Value("-"),Value(""))).filter(content_type=ContentType.objects.get_for_model(CandidateOpportunity),reporting_object_id=Replace(Cast(OuterRef("pk"),CharField()),Value("-"),Value("")),
         action="recruiting.candidate.stage_changed",new_data__btw_hiring_confirmation=True,new_data__outcome="hired").order_by("-timestamp")
     qs = candidates_for(actor,opportunities).filter(outcome="hired").annotate(confirmed_on=Subquery(logs.values("timestamp")[:1]))
-    return date_scope(qs.filter(confirmed_on__isnull=False),"confirmed_on",filters).order_by("-confirmed_on","pk")
+    # Date filters use the hire date recorded with the hire (filled in for older hires from the best date on record).
+    return date_scope(qs.filter(confirmed_on__isnull=False),"hired_on",filters,date_field=True).order_by("-hired_on","-confirmed_on","pk")
 
 
 def recruiting_metrics(actor,filters):
