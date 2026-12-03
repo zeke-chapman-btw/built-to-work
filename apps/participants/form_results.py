@@ -88,10 +88,26 @@ def summary(form, f):
     minutes = [m for m in minutes if 0 < m < 180]  # ignore people who left it open for hours
     typical = statistics.median(minutes) if minutes else None
     stopped = sum(1 for s in started if s["state"] != "submitted")
-    return {"total": done.count(), "stopped": stopped, "this_week": done.filter(submitted_at__gte=week).count(),
+    return {"total": done.count(), "stopped": stopped, "reminder": reminder_summary(form, f), "this_week": done.filter(submitted_at__gte=week).count(),
             "today": done.filter(submitted_at__gte=today).count(), "started": len(started), "funnel": funnel,
             "typical_minutes": round(typical) if typical is not None and typical >= 1 else (1 if typical else None),
             "timed": len(minutes)}
+
+
+def reminder_summary(form, f):
+    """How well the finish-your-sign-up email works, for sign-ups started in the chosen dates and place."""
+    from apps.messaging.finish_signup import config
+    from apps.messaging.models import FinishSignupReminder
+    reminded = FinishSignupReminder.objects.filter(session__in=sessions(form, f), status=FinishSignupReminder.Status.SENT)
+    sent = reminded.count()
+    online = sessions(form, f).filter(channel="online", event__isnull=True).exists()
+    if not sent and not online:
+        return None  # an event-only form: the email never applies
+    came_back = reminded.filter(resumed_at__isnull=False).count()
+    finished = reminded.filter(session__state="submitted").count()
+    return {"on": bool(config().get("enabled")), "sent": sent, "came_back": came_back, "finished": finished,
+            "came_back_percent": round(100 * came_back / sent) if sent else None,
+            "finished_percent": round(100 * finished / sent) if sent else None}
 
 
 def _questions(form):

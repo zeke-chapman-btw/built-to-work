@@ -97,3 +97,23 @@ class FormResultsDownloadTimesTests(TestCase):
         self.client.logout()
         response = self.client.get(self.url + "?download=stopped")
         self.assertNotEqual(response.status_code, 200)
+
+
+class FormResultsReminderTests(FormResultsDownloadTimesTests):
+    def test_finish_email_card_counts_sent_came_back_and_finished(self):
+        from apps.messaging.models import FinishSignupReminder
+        a = IntakeSession.objects.create(current_step=2, answers={"email": "a@example.test"}, **self.fields)
+        b = IntakeSession.objects.create(current_step=2, answers={"email": "b@example.test"}, **self.fields)
+        page = self.client.get(self.url).content.decode()
+        self.assertIn("Finish-your-sign-up email", page)
+        self.assertIn("No emails yet", page)
+        FinishSignupReminder.objects.create(session=a, address="a@example.test", resumed_at=timezone.now())
+        FinishSignupReminder.objects.create(session=b, address="b@example.test")
+        IntakeSession.objects.filter(pk=a.pk).update(state="submitted")
+        page = self.client.get(self.url).content.decode()
+        self.assertIn("Finished after the email", page)
+        self.assertIn("50% of emails", page)
+
+    test_finished_download_has_start_time_and_minutes = None
+    test_stopped_partway_download = None
+    test_downloads_are_admin_only = None
