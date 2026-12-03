@@ -1,6 +1,6 @@
 from apps.participants import calling_views
 from django.urls import path
-from . import views, matching_views, workflow_views, job_views, employer_views, workforce_views
+from . import views, matching_views, workflow_views, job_views, employer_views, workforce_views, job_email_views
 
 app_name = 'recruiting'
 urlpatterns = [
@@ -22,6 +22,7 @@ urlpatterns = [
     path('opportunities/<uuid:opportunity_id>/settings/',workflow_views.opportunity_settings,name='opportunity-settings'),
     path('opportunities/<uuid:opportunity_id>/followup/',workflow_views.followup,name='followup'),
     path('interests/',workflow_views.interests,name='interests'),
+    path('job-email/',job_email_views.job_email_page,name='job-email'),
     path('interests/<uuid:interest_id>/',workflow_views.interest_review,name='interest-review'),
     path('settings/stages/',workflow_views.stages,name='stages'),
     path('settings/stages/<slug:key>/',workflow_views.stages,name='stage-edit'),

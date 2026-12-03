@@ -34,6 +34,8 @@ def page(request, template, **context):
     context['recruiting_settings_origin'] = from_settings(request)
     context.setdefault('page_title', 'Recruiting')
     context.setdefault('active_workspace', 'participants')
+    from apps.accounts.roles import manager
+    context.setdefault('recruiting_manager', manager(request.user))
     # Independent forms keep their POST contracts but must not share HTML IDs.
     def label_forms(value, key):
         if isinstance(value, BaseForm):
