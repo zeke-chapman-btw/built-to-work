@@ -485,6 +485,8 @@ def finish(request, station_code, session_id):
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
     request.session.pop("participant_kiosk_session", None)
+    from apps.stations.kiosk_language import reset
+    reset(request)  # the visit is over; the next person starts in English
     return redirect("stations:kiosk", station_code=station.code)
 
 

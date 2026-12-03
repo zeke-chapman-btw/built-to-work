@@ -1,23 +1,23 @@
-{% extends "assessments/kiosk_base.html" %}
+{% extends "assessments/kiosk_base.html" %}{% load kiosk_lang %}
 {% block title %}Quiz Complete | Built to Work{% endblock %}
 {% block content %}
 <section class="screen screen-message results-screen" data-ignore-scans>
-  <h1 class="screen-title">QUIZ COMPLETE</h1>
-  <div class="results-scores" aria-label="Category results">
+  <h1 class="screen-title">{% k "QUIZ COMPLETE" %}</h1>
+  <div class="results-scores" aria-label="{% k 'Category results' %}">
     {% for section in attempt.sections.all %}
-      <article class="results-score"><h2>{{ section.category_name_snapshot }}</h2><p class="results-score-number">{{ section.correct_count }}</p><p class="results-score-label">correct</p></article>
+      <article class="results-score"><h2>{% k section.category_name_snapshot %}</h2><p class="results-score-number">{{ section.correct_count }}</p><p class="results-score-label">{% k "correct" %}</p></article>
     {% endfor %}
   </div>
-  <p class="results-total">TOTAL: {{ attempt.total_correct }} CORRECT</p>
+  <p class="results-total">{% k "TOTAL: {n} CORRECT" n=attempt.total_correct %}</p>
   <div class="results-next">
     {% if game_configuration %}
-      <p class="results-next-label">Next up: <strong>{{ game_configuration.game.display_name }}</strong></p>
-      <a class="kiosk-button" href="{% if request.session.test_kiosk_session %}{% url 'games:launch' station_code=station.code session_id=session.id %}{% else %}{% url 'assessments:duck_handoff' station_code=station.code session_id=session.id %}{% endif %}">CONTINUE</a>
+      <p class="results-next-label">{% k "Next up:" %} <strong>{{ game_configuration.game.display_name }}</strong></p>
+      <a class="kiosk-button" href="{% if request.session.test_kiosk_session %}{% url 'games:launch' station_code=station.code session_id=session.id %}{% else %}{% url 'assessments:duck_handoff' station_code=station.code session_id=session.id %}{% endif %}">{% k "CONTINUE" %}</a>
     {% else %}
-      <p class="results-next-label">Next up: <strong>SIMULATOR</strong></p>
-      <p class="results-guidance">Please head to the Simulator station to continue.</p>
+      <p class="results-next-label">{% k "Next up:" %} <strong>{% k "SIMULATOR" %}</strong></p>
+      <p class="results-guidance">{% k "Please head to the Simulator station to continue." %}</p>
       {% if not request.session.test_kiosk_session %}
-        <form method="post" action="{% url 'assessments:finish' station_code=station.code session_id=session.id %}">{% csrf_token %}<button class="kiosk-button" type="submit">DONE</button></form>
+        <form method="post" action="{% url 'assessments:finish' station_code=station.code session_id=session.id %}">{% csrf_token %}<button class="kiosk-button" type="submit">{% k "DONE" %}</button></form>
       {% endif %}
     {% endif %}
   </div>

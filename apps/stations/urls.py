@@ -10,6 +10,7 @@ urlpatterns = [
     path("<uuid:station_id>/edit/", views.station_edit, name="edit"),
     path("<uuid:station_id>/assign/", views.station_assign, name="assign"),
     path("assignments/<int:assignment_id>/activate/", views.assignment_activate, name="assignment_activate"),
+    path("operate/<slug:station_code>/language/", views.kiosk_language, name="kiosk_language"),
     path("operate/<slug:station_code>/signup/", views.participant_kiosk_signup, name="kiosk_signup"),
     path("operate/<slug:station_code>/", views.participant_kiosk, name="kiosk"),
     path("service/<slug:station_code>/", views.service_menu, name="service_menu"),

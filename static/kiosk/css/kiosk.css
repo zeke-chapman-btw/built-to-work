@@ -287,3 +287,10 @@ h1,h2,.screen-title,.screen-subtitle,.screen-eyebrow,.home-primary h1,.home-inst
   font-weight: 800;
   line-height: 0.95;
 }
+/* English / Español switch (top right of the black header) */
+.kiosk-lang-switch{position:absolute;right:clamp(16px,2.5vw,48px);top:50%;transform:translateY(-50%);z-index:5;display:inline-flex;align-items:center;justify-content:center;min-height:64px;min-width:180px;padding:10px 26px;border:3px solid #fff;border-radius:14px;background:transparent;color:#fff;font:inherit;font-size:clamp(20px,1.5vw,30px);font-weight:900;letter-spacing:.08em;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.kiosk-lang-switch:active{background:#fff;color:#000}
+.kiosk-lang-switch:focus-visible{outline:5px solid var(--yellow);outline-offset:4px}
+.is-test-mode .kiosk-lang-switch{top:auto;bottom:10px;transform:none}
+@media(max-width:700px){.kiosk-lang-switch{min-height:48px;min-width:0;padding:6px 14px;font-size:16px;right:10px}}
+.kiosk-header{position:relative}

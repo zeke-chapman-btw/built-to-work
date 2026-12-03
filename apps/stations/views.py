@@ -147,8 +147,27 @@ def participant_kiosk_signup(request, station_code):
     })
 
 
+def kiosk_language(request, station_code):
+    """Switch the kiosk between English and Español for this visit, then go back."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+    from .kiosk_language import SESSION_KEY, SPANISH_CODE
+    if request.GET.get("to") == SPANISH_CODE:
+        request.session[SESSION_KEY] = SPANISH_CODE
+    else:
+        request.session.pop(SESSION_KEY, None)
+    target = request.GET.get("next", "")
+    if not target.startswith("/") or not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}):
+        return redirect("stations:kiosk", station_code=station_code)
+    return redirect(target)
+
+
 def participant_kiosk(request, station_code):
     # Anonymous participant-facing kiosk; staff tools live at the service URL.
+    if request.method == "GET" and request.GET.get("fresh"):
+        # Back to the start after a visit ended (timed out): next person starts in English.
+        from .kiosk_language import reset
+        reset(request)
+        return redirect("stations:kiosk", station_code=station_code)
     assignment = EventStation.objects.select_related("event", "station").filter(
         station__code=station_code,
         station__station_type=Station.Type.KIOSK,
