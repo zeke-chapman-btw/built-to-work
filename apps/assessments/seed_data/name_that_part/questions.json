@@ -7,7 +7,7 @@
    "Bolt",
    "Nut",
    "Washer",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Washer"
  },
@@ -19,7 +19,7 @@
    "Bolt",
    "Nut",
    "Washer",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Nut"
  },
@@ -28,12 +28,12 @@
   "number": 3,
   "image": "auto-mechanic-03.png",
   "choices": [
-   "Ignition Coil (Coil Pack)",
+   "Ignition Coil",
    "Distributor",
    "Ignition Spring",
-   "None of the above"
+   "None of these"
   ],
-  "answer": "None of the above"
+  "answer": "None of these"
  },
  {
   "category": "Auto Mechanic",
@@ -43,7 +43,7 @@
    "Fuel Filter",
    "Solenoid Winding",
    "Oil Filter",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Oil Filter"
  },
@@ -55,7 +55,7 @@
    "Engine Block",
    "Transmission",
    "Cylinder Head",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Engine Block"
  },
@@ -67,7 +67,7 @@
    "Differential",
    "Transmission",
    "Starter",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Transmission"
  },
@@ -79,7 +79,7 @@
    "Distributor",
    "Spark Plug",
    "Blend Door Actuator",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Distributor"
  },
@@ -91,7 +91,7 @@
    "Rotor",
    "Caliper",
    "Transfer Case",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Caliper"
  },
@@ -103,7 +103,7 @@
    "Fuel Filter",
    "Fuel Injector",
    "Fuel Pump",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Fuel Pump"
  },
@@ -115,7 +115,7 @@
    "Exhaust Manifold",
    "Cylinder Head Cover",
    "Intake Manifold",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Exhaust Manifold"
  },
@@ -127,7 +127,7 @@
    "Transmission",
    "Steering Column",
    "Drive Shaft",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Steering Column"
  },
@@ -139,7 +139,7 @@
    "Cylinder Head Gasket Cover",
    "Head Gasket",
    "Exhaust Manifold Gasket",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Cylinder Head Gasket Cover"
  },
@@ -151,7 +151,7 @@
    "Crank Shaft",
    "Vibration Damper",
    "Timing Belt Drive Pulley",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Timing Belt Drive Pulley"
  },
@@ -163,7 +163,7 @@
    "Strut Mount",
    "Differential Pinion Seal",
    "Motor Mount",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Strut Mount"
  },
@@ -175,7 +175,7 @@
    "ABS Exciter Ring",
    "Rotor",
    "Clutch Disc",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Clutch Disc"
  },
@@ -187,7 +187,7 @@
    "Trench box",
    "Sheet pile",
    "Cofferdam panel",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Trench box"
  },
@@ -199,7 +199,7 @@
    "Casing shoe",
    "Tremie pipe",
    "Bell form",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Casing shoe"
  },
@@ -211,7 +211,7 @@
    "Zero-tail swing excavator",
    "Reduced swing excavator",
    "Compact excavator",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Reduced swing excavator"
  },
@@ -223,7 +223,7 @@
    "Stick",
    "Boom",
    "Arm",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Boom"
  },
@@ -235,9 +235,9 @@
    "Plate compactor",
    "Reversible plate compactor",
    "Smooth drum roller",
-   "None of the above"
+   "None of these"
   ],
-  "answer": "None of the above"
+  "answer": "None of these"
  },
  {
   "category": "Civil Construction",
@@ -247,7 +247,7 @@
    "Spread footing",
    "Pile cap",
    "Grade beam",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Pile cap"
  },
@@ -259,7 +259,7 @@
    "Hydraulic thumb",
    "Grapple",
    "Pipe clamp",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Grapple"
  },
@@ -271,7 +271,7 @@
    "Silt fence",
    "Geotextile fabric",
    "Erosion control blanket",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Erosion control blanket"
  },
@@ -283,7 +283,7 @@
    "Load-indicator washer",
    "Hardened flat washer",
    "Belleville washer",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Load-indicator washer"
  },
@@ -295,7 +295,7 @@
    "Penetrometer",
    "Nuclear density gauge",
    "Moisture meter",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Nuclear density gauge"
  },
@@ -307,7 +307,7 @@
    "Ditching bucket",
    "Trenching bucket",
    "Skeleton bucket",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Trenching bucket"
  },
@@ -319,7 +319,7 @@
    "Expansion joint",
    "Neoprene bearing pad",
    "Shear key",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Neoprene bearing pad"
  },
@@ -331,7 +331,7 @@
    "Choker sling",
    "Tag line",
    "Spreader bar",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Tag line"
  },
@@ -343,7 +343,7 @@
    "Walk-behind saw",
    "Cold planer",
    "Scarifier",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Walk-behind saw"
  },
@@ -355,7 +355,7 @@
    "Rebar chair",
    "Spacer block",
    "Tie wire",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Rebar chair"
  },
@@ -367,7 +367,7 @@
    "Tape measure",
    "Laser distance measurer",
    "Folding ruler",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Tape measure"
  },
@@ -379,7 +379,7 @@
    "Nut driver",
    "Insulated screwdrivers",
    "Torque screwdriver",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Insulated screwdrivers"
  },
@@ -391,7 +391,7 @@
    "Crimping tool",
    "Wire strippers",
    "Cable cutters",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Wire strippers"
  },
@@ -403,7 +403,7 @@
    "Voltage tester",
    "Multimeter",
    "Circuit finder",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Voltage tester"
  },
@@ -415,7 +415,7 @@
    "Lineman's pliers",
    "Diagonal cutters",
    "Needle-nose pliers",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Needle-nose pliers"
  },
@@ -427,7 +427,7 @@
    "Channel locks",
    "Lineman's pliers",
    "Needle-nose pliers",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Lineman's pliers"
  },
@@ -439,7 +439,7 @@
    "Tool pouch",
    "Voltage tester",
    "Headlamp",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Headlamp"
  },
@@ -451,7 +451,7 @@
    "Label maker",
    "Wire marker set",
    "Circuit tracer",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Label maker"
  },
@@ -463,7 +463,7 @@
    "Conduit bender",
    "Pipe bender",
    "Knockout punch set",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Conduit bender"
  },
@@ -475,7 +475,7 @@
    "Wire puller",
    "Conduit rodder",
    "Fish tape",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Fish tape"
  },
@@ -487,7 +487,7 @@
    "Voltage tester",
    "Circuit finder",
    "Wire tracer",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Circuit finder"
  },
@@ -499,7 +499,7 @@
    "Knockout punch set",
    "Hole saw",
    "Step bit",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Knockout punch set"
  },
@@ -511,7 +511,7 @@
    "Impact driver",
    "Power drill",
    "Hammer drill",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Power drill"
  },
@@ -523,7 +523,7 @@
    "Nut driver",
    "Insulated screwdriver",
    "Torque screwdriver",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Torque screwdriver"
  },
@@ -535,7 +535,7 @@
    "Clamp meter",
    "Multimeter",
    "Voltage tester",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Multimeter"
  },
@@ -547,7 +547,7 @@
    "Pipe wrench",
    "Plunger",
    "Drain snake",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Plunger"
  },
@@ -559,7 +559,7 @@
    "Pipe wrench",
    "Channel locks",
    "Strap wrench",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Pipe wrench"
  },
@@ -570,8 +570,8 @@
   "choices": [
    "Hacksaw",
    "Pipe cutter",
-   "Reciprocating saw (SAWZALL)",
-   "None of the above"
+   "Reciprocating saw",
+   "None of these"
   ],
   "answer": "Hacksaw"
  },
@@ -583,7 +583,7 @@
    "Pipe dope",
    "Teflon tape",
    "Thread sealant brush",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Teflon tape"
  },
@@ -595,7 +595,7 @@
    "Pipe wrench",
    "Slip-joint pliers",
    "Channel locks",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Channel locks"
  },
@@ -607,7 +607,7 @@
    "Pipe cutter",
    "Tubing cutter",
    "Hacksaw",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Pipe cutter"
  },
@@ -619,7 +619,7 @@
    "Faucet wrench",
    "Basin wrench",
    "Pipe wrench",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Basin wrench"
  },
@@ -631,7 +631,7 @@
    "PEX crimp tool",
    "Pipe cutter",
    "Expansion tool",
-   "None of the above"
+   "None of these"
   ],
   "answer": "PEX crimp tool"
  },
@@ -643,7 +643,7 @@
    "Basin wrench",
    "Cartridge puller",
    "Faucet valve seat wrench",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Faucet valve seat wrench"
  },
@@ -655,7 +655,7 @@
    "Teflon tape",
    "Thread sealant",
    "Pipe dope",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Thread sealant"
  },
@@ -667,7 +667,7 @@
    "Conduit bender",
    "Swagging tool",
    "Pipe bender",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Pipe bender"
  },
@@ -679,7 +679,7 @@
    "Auger",
    "Plumber's snake",
    "Drain bladder",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Auger"
  },
@@ -691,7 +691,7 @@
    "Plumber's torch",
    "Heat gun",
    "Soldering iron",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Plumber's torch"
  },
@@ -703,7 +703,7 @@
    "Manometer",
    "Pressure test kit",
    "Flow meter",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Pressure test kit"
  },
@@ -715,7 +715,7 @@
    "Inspection camera",
    "Flashlight",
    "Leak detector",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Inspection camera"
  },
@@ -727,7 +727,7 @@
    "Leather work gloves",
    "Welding sleeves",
    "Welding gloves",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Welding gloves"
  },
@@ -739,7 +739,7 @@
    "Face shield",
    "Welding helmet",
    "Welding goggles",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Welding helmet"
  },
@@ -751,7 +751,7 @@
    "Wire brush",
    "Cup brush",
    "Hand scraper",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Wire brush"
  },
@@ -763,7 +763,7 @@
    "Slag hammer",
    "Chipping hammer",
    "Ball-peen hammer",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Chipping hammer"
  },
@@ -775,7 +775,7 @@
    "Bench grinder",
    "Die grinder",
    "Angle grinder",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Angle grinder"
  },
@@ -787,7 +787,7 @@
    "Sawhorse",
    "Workbench",
    "Welding table",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Welding table"
  },
@@ -799,7 +799,7 @@
    "Locking pliers",
    "C-clamps",
    "Bar clamps",
-   "None of the above"
+   "None of these"
   ],
   "answer": "C-clamps"
  },
@@ -811,7 +811,7 @@
    "Soapstone marker",
    "Paint marker",
    "Scribe",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Soapstone marker"
  },
@@ -823,7 +823,7 @@
    "MIG pliers",
    "Needle-nose pliers",
    "Lineman's pliers",
-   "None of the above"
+   "None of these"
   ],
   "answer": "MIG pliers"
  },
@@ -835,7 +835,7 @@
    "Locking C-clamps",
    "Magnetic squares",
    "Welding clamps",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Welding clamps"
  },
@@ -847,7 +847,7 @@
    "Leather jacket",
    "Welding apron",
    "Welding sleeves",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Welding apron"
  },
@@ -859,7 +859,7 @@
    "Electrode holder",
    "Ground clamp",
    "Work clamp",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Ground clamp"
  },
@@ -871,7 +871,7 @@
    "Cutting torch",
    "Plasma cutter",
    "Oxy-acetylene torch handle",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Cutting torch"
  },
@@ -883,7 +883,7 @@
    "Plasma cutter",
    "Welding machine",
    "Engine-driver welder",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Welding machine"
  },
@@ -895,7 +895,7 @@
    "Shop fan",
    "Fume extractor",
    "Dust collector",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Fume extractor"
  },
@@ -907,7 +907,7 @@
    "Maul",
    "Dead-blow hammer",
    "Sledge hammer",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Sledge hammer"
  },
@@ -919,7 +919,7 @@
    "Shovel",
    "Post hole digger",
    "Transfer shovel",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Shovel"
  },
@@ -931,7 +931,7 @@
    "Tape measure",
    "Laser measurer",
    "Folding ruler",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Tape measure"
  },
@@ -943,7 +943,7 @@
    "Snap-blade knife",
    "Utility knife",
    "Box cutter",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Utility knife"
  },
@@ -955,7 +955,7 @@
    "Work gloves",
    "Leather gloves",
    "Safety vest",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Work gloves"
  },
@@ -967,7 +967,7 @@
    "Goggles",
    "Face shield",
    "Safety glasses",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Safety glasses"
  },
@@ -979,7 +979,7 @@
    "Hand truck",
    "Wheelbarrow",
    "Garden cart",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Wheelbarrow"
  },
@@ -991,7 +991,7 @@
    "Plumb bob",
    "Level",
    "Laser level",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Level"
  },
@@ -1003,7 +1003,7 @@
    "Drill driver",
    "Allen wrench",
    "Screwdriver",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Screwdriver"
  },
@@ -1015,7 +1015,7 @@
    "Chalk line",
    "Laser level",
    "Measuring tape",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Chalk line"
  },
@@ -1027,7 +1027,7 @@
    "Hard hat",
    "Bump cap",
    "Welding helmet",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Hard hat"
  },
@@ -1038,10 +1038,10 @@
   "choices": [
    "Circular saw",
    "Jigsaw",
-   "Reciprocating saw (SAWZALL)",
-   "None of the above"
+   "Reciprocating saw",
+   "None of these"
   ],
-  "answer": "Reciprocating saw (SAWZALL)"
+  "answer": "Reciprocating saw"
  },
  {
   "category": "Construction Labor",
@@ -1051,7 +1051,7 @@
    "Crowbar",
    "Pry bar",
    "Flat bar",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Pry bar"
  },
@@ -1063,7 +1063,7 @@
    "Spud bar",
    "Post hole digger",
    "Pickaxe",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Pickaxe"
  },
@@ -1075,7 +1075,7 @@
    "Power drill",
    "Impact driver",
    "Hammer drill",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Power drill"
  },
@@ -1087,7 +1087,7 @@
    "Screwdriver",
    "Nut driver",
    "Drill driver",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Screwdriver"
  },
@@ -1099,7 +1099,7 @@
    "Tubing cutter",
    "Pipe cutter",
    "Hacksaw",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Pipe cutter"
  },
@@ -1111,7 +1111,7 @@
    "Infrared thermometer",
    "Temperature probe",
    "Psychometer",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Infrared thermometer"
  },
@@ -1123,7 +1123,7 @@
    "Fin comb",
    "Condensate pump",
    "Coil cleaner",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Coil cleaner"
  },
@@ -1135,7 +1135,7 @@
    "Impact driver",
    "Drill driver",
    "Screw gun",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Drill driver"
  },
@@ -1147,7 +1147,7 @@
    "Coil brush",
    "Tube straightener",
    "Fin comb",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Fin comb"
  },
@@ -1159,7 +1159,7 @@
    "Swagging tool",
    "Flare tool",
    "Tubing expander",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Flare tool"
  },
@@ -1171,7 +1171,7 @@
    "Flare tool",
    "Tubing expander",
    "Swagging tool",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Swagging tool"
  },
@@ -1183,7 +1183,7 @@
    "Multimeter",
    "Clamp meter",
    "Voltage tester",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Multimeter"
  },
@@ -1195,7 +1195,7 @@
    "Inspection mirror",
    "Flashlight",
    "Borescope",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Inspection mirror"
  },
@@ -1207,7 +1207,7 @@
    "Hygrometer",
    "Thermometer",
    "Psychrometer",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Psychrometer"
  },
@@ -1219,7 +1219,7 @@
    "Refrigerant sniffer",
    "Leak detector",
    "Bubble solution",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Leak detector"
  },
@@ -1231,7 +1231,7 @@
    "Manifold gauge set",
    "Refrigerant charging scale",
    "Vacuum pump",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Manifold gauge set"
  },
@@ -1243,7 +1243,7 @@
    "Recovery machine",
    "Charging scale",
    "Vacuum pump",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Vacuum pump"
  },
@@ -1255,7 +1255,7 @@
    "Vacuum pump",
    "Manifold gauge set",
    "Refrigerant recovery machine",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Refrigerant recovery machine"
  },
@@ -1267,7 +1267,7 @@
    "Utility knife",
    "Box cutter",
    "Safety cutter",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Utility knife"
  },
@@ -1279,7 +1279,7 @@
    "Stretch-wrap dispenser",
    "Tape gun",
    "Label applicator",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Tape gun"
  },
@@ -1291,7 +1291,7 @@
    "Leather gloves",
    "Work gloves",
    "Safety vest",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Work gloves"
  },
@@ -1303,7 +1303,7 @@
    "Safety vest",
    "Reflective jacket",
    "Safety harness",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Safety vest"
  },
@@ -1315,7 +1315,7 @@
    "Laser measurer",
    "Yardstick",
    "Measuring tape",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Measuring tape"
  },
@@ -1327,7 +1327,7 @@
    "Rubber boots",
    "Steel-toed boots",
    "Steel-toed shoes",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Steel-toed boots"
  },
@@ -1339,7 +1339,7 @@
    "Stepstool",
    "Ladder",
    "Platform lift",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Stepstool"
  },
@@ -1351,7 +1351,7 @@
    "Pallet jack",
    "Hand truck",
    "Pallet racking",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Hand truck"
  },
@@ -1363,7 +1363,7 @@
    "Forklift",
    "Pallet jack",
    "Lift table",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Pallet jack"
  },
@@ -1375,7 +1375,7 @@
    "Shrink wrap dispenser",
    "Tape gun",
    "Stretch-wrap roller",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Shrink wrap dispenser"
  },
@@ -1387,7 +1387,7 @@
    "Safety glasses",
    "Hard hat",
    "Hearing PPE",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Hearing PPE"
  },
@@ -1399,7 +1399,7 @@
    "Pallet jack",
    "Forklift",
    "Order picker",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Forklift"
  },
@@ -1411,7 +1411,7 @@
    "Label scanner",
    "Barcode reader",
    "RFID scanner",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Label scanner"
  },
@@ -1423,7 +1423,7 @@
    "Barcode printer",
    "Label maker",
    "Thermal printer",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Barcode printer"
  },
@@ -1435,7 +1435,7 @@
    "Barcode printer",
    "Label scanner",
    "Inventory software",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Inventory software"
  },
@@ -1447,7 +1447,7 @@
    "Buffer Seal",
    "Wiper Seal",
    "Cup Seal",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Wiper Seal"
  },
@@ -1459,7 +1459,7 @@
    "Sprocket",
    "Roller",
    "Idler",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Sprocket"
  },
@@ -1471,7 +1471,7 @@
    "Spark plug",
    "Glow plug",
    "Injector",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Injector"
  },
@@ -1483,7 +1483,7 @@
    "Combination Valve",
    "Final Drive",
    "Hydraulic Pump",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Final Drive"
  },
@@ -1495,7 +1495,7 @@
    "Main Control Valve",
    "Torque Converter",
    "Relief Valve",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Main Control Valve"
  },
@@ -1507,7 +1507,7 @@
    "Hydraulic Cylinder",
    "Tortion Arm",
    "Track Adjustor",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Track Adjustor"
  },
@@ -1519,7 +1519,7 @@
    "U Frame",
    "C Frame",
    "Lower Adjustment Arm",
-   "None of the above"
+   "None of these"
   ],
   "answer": "C Frame"
  },
@@ -1531,7 +1531,7 @@
    "Power Inverter",
    "Valve Stem",
    "Solenoid",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Solenoid"
  },
@@ -1543,7 +1543,7 @@
    "ARD Head",
    "Wastegate Valve",
    "Throttle Body",
-   "None of the above"
+   "None of these"
   ],
   "answer": "ARD Head"
  },
@@ -1555,7 +1555,7 @@
    "Buffer Seal",
    "U-Cup Seal",
    "Wiper Seal",
-   "None of the above"
+   "None of these"
   ],
   "answer": "U-Cup Seal"
  },
@@ -1567,7 +1567,7 @@
    "JIC",
    "ORS",
    "Flange",
-   "None of the above"
+   "None of these"
   ],
   "answer": "JIC"
  },
@@ -1579,7 +1579,7 @@
    "Boss",
    "ORS",
    "JIC",
-   "None of the above"
+   "None of these"
   ],
   "answer": "ORS"
  },
@@ -1591,9 +1591,9 @@
    "Radiator",
    "Condensor",
    "Fuel Cooler",
-   "None of the above"
+   "None of these"
   ],
-  "answer": "None of the above"
+  "answer": "None of these"
  },
  {
   "category": "Heavy Equipment Technician",
@@ -1603,7 +1603,7 @@
    "Cylinder Piston",
    "Cylinder Gland",
    "Cylinder Cannister",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Cylinder Gland"
  },
@@ -1615,7 +1615,7 @@
    "Needle Bearing",
    "Taper Bearing",
    "Bear Bearing",
-   "None of the above"
+   "None of these"
   ],
   "answer": "Needle Bearing"
  }

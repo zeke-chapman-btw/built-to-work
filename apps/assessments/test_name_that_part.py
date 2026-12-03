@@ -25,10 +25,26 @@ class NameThatPartTests(TestCase):
     def test_answers_match_the_spreadsheet(self):
         washer = Question.objects.get(image="assessment_questions/name-that-part/auto-mechanic-01.png")
         self.assertEqual([c.text for c in washer.choices.order_by("display_order")],
-                         ["Bolt", "Nut", "Washer", "None of the above"])
+                         ["Bolt", "Nut", "Washer", "None of these"])
         self.assertEqual(washer.choices.get(is_correct=True).text, "Washer")
         spark_plugs = Question.objects.get(image="assessment_questions/name-that-part/auto-mechanic-03.png")
-        self.assertEqual(spark_plugs.choices.get(is_correct=True).text, "None of the above")
+        self.assertEqual(spark_plugs.choices.get(is_correct=True).text, "None of these")
+
+    def test_no_brackets_and_no_none_of_the_above(self):
+        self.assertFalse(QuestionChoice.objects.filter(text__contains="(").exists())
+        self.assertFalse(QuestionChoice.objects.filter(text="None of the above").exists())
+        self.assertTrue(QuestionChoice.objects.filter(text="Reciprocating saw", is_correct=True).exists())
+
+    def test_wording_update_fixes_quizzes_already_loaded(self):
+        import importlib
+        from django.apps import apps as django_apps
+        step = importlib.import_module("apps.assessments.migrations.0005_name_that_part_answer_wording")
+        QuestionChoice.objects.filter(text="None of these").update(text="None of the above")
+        QuestionChoice.objects.filter(text="Reciprocating saw").update(text="Reciprocating saw (SAWZALL)")
+        step.forwards(django_apps, None)
+        self.assertFalse(QuestionChoice.objects.filter(text="None of the above").exists())
+        self.assertEqual(QuestionChoice.objects.filter(text="None of these").count(), 135)
+        self.assertTrue(QuestionChoice.objects.filter(text="Reciprocating saw", is_correct=True).exists())
 
     def test_running_again_adds_nothing(self):
         before = Question.objects.count()

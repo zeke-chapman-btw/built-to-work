@@ -83,5 +83,5 @@ class KioskLanguageTests(TestCase):
         self.assertNotIn(SESSION_KEY, self.client.session)
 
     def test_quiz_categories_and_prompt_have_spanish(self):
-        for english in ("Auto Mechanic", "Welding", "Name that tool or part.", "None of the above"):
+        for english in ("Auto Mechanic", "Welding", "Name that tool or part.", "None of these"):
             self.assertIn(english, SPANISH)

@@ -160,6 +160,7 @@ SPANISH = {
     "Warehouse": "Almacén",
     "Welding": "Soldadura",
     "Name that tool or part.": "¿Cómo se llama esta herramienta o pieza?",
+    "None of these": "Ninguna de estas",
     "None of the above": "Ninguna de las anteriores",
     "All of the above": "Todas las anteriores",
 }
