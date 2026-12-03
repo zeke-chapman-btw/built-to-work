@@ -33,18 +33,21 @@ FAILED=$(grep -E "^(FAIL|ERROR): " "$LOG" | sed -nE 's/^(FAIL|ERROR): [^ ]+ \(([
 
 NEW=""
 if [ -n "$FAILED" ]; then
-  # Re-run just those tests on the version that is live now. If they fail there too,
-  # they were already failing and don't block tonight's release.
+  # Re-run just those tests on the version that is live now. Only a test that really
+  # runs there and fails there too counts as an old failure. A test that passes on
+  # live, or doesn't exist on live yet (brand new on preview), blocks the release.
   git checkout -q --detach "$LIVE"
   for t in $FAILED; do
-    if DJANGO_SETTINGS_MODULE=config.settings.test timeout 900 .venv/bin/python manage.py test "$t" --parallel 1 >/dev/null 2>&1; then
+    OUT=$(DJANGO_SETTINGS_MODULE=config.settings.test timeout 900 .venv/bin/python manage.py test "$t" --parallel 1 2>&1)
+    MISSING=$(echo "$OUT" | grep -cE "Failed to import test module|No module named 'apps|has no attribute 'test")
+    if ! echo "$OUT" | grep -qE "^Ran [1-9]" || ! echo "$OUT" | grep -qE "^FAILED" || [ "$MISSING" -gt 0 ]; then
       NEW="$NEW$t"$'\n'
     fi
   done
   git checkout -q --detach "$PREVIEW"
 fi
 if [ -n "$NEW" ]; then
-  echo "BLOCKED: tests that pass on the live version fail on preview. Live app left as it was:"; printf "%s" "$NEW"; exit 1
+  echo "BLOCKED: tests fail on preview that pass on the live version (or are new on preview). Live app left as it was:"; printf "%s" "$NEW"; exit 1
 fi
 echo "Tests OK (already-failing tests ignored: $(echo "$FAILED" | sed '/^$/d' | wc -l))"
 
