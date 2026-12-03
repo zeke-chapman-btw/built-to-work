@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from . import connections, marketing_views, signature_views, templates_views, text_views, views
+from . import connections, mailchimp_email_views, marketing_views, signature_views, templates_views, text_views, views
 
 app_name = "messaging"
 urlpatterns = [
@@ -9,6 +9,7 @@ urlpatterns = [
     path("participants/<int:participant_id>/bounce-clear/", marketing_views.bounce_clear, name="bounce-clear"),
     path("connections/mailchimp/", marketing_views.mailchimp_setup, name="mailchimp-setup"),
     path("connections/mailchimp/sync/", marketing_views.mailchimp_sync_now, name="mailchimp-sync"),
+    path("connections/mailchimp/email/<slug:kind>/", mailchimp_email_views.mailchimp_email, name="mailchimp-email"),
     path("connections/mailchimp/disconnect/", marketing_views.mailchimp_disconnect, name="mailchimp-disconnect"),
     path("mailchimp/webhook/<str:secret>/", marketing_views.mailchimp_webhook, name="mailchimp-webhook"),
     path("automations/", connections.automations, name="automations"),

@@ -1,0 +1,28 @@
+{% extends 'shared/workspace_landing.html' %}{% block workspace_class %}ux-settings-page{% endblock %}{% block workspace_title %}{{ spec.title }}{% endblock %}{% block workspace_content %}<style>
+.me{max-width:900px}.me .card{background:#fff;border:1px solid #e4e4e7;border-radius:12px;margin:12px 0;overflow:hidden}.me .card h2{font-size:17px;margin:0}.me .head{padding:14px 20px;border-bottom:1px solid #f1f2f4}.me .head p{margin:4px 0 0;font-size:13px;color:#52525b}
+.me .item{display:flex;gap:12px;align-items:flex-start;padding:12px 20px;border-top:1px solid #f1f2f4;cursor:pointer}.me .item:first-of-type{border-top:0}.me .item input{margin-top:4px}.me .item small{display:block;color:#5f6670}
+.me .chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#854d0e;margin-left:6px}
+.me .body{padding:14px 20px;display:grid;gap:10px}.me .body label.opt{display:flex;gap:8px;align-items:center}.me input[type=text]{width:100%}
+.me .actions{display:flex;gap:10px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid #f1f2f4}.me .count{font-size:15px;padding:14px 20px;border-bottom:1px solid #f1f2f4;margin:0}.me .count strong{font-size:22px}
+.me .frame{width:100%;height:960px;border:0;background:#2b2b2b;display:block}.me .note{font-size:14px;color:#52525b;margin:8px 0}
+</style><div class="me">
+<p class="note"><a href="{{ back }}">← Mailchimp</a> · {% if kind == 'jobs' %}<a href="{% url 'messaging:mailchimp-email' 'events' %}">Event email</a>{% else %}<a href="{% url 'messaging:mailchimp-email' 'jobs' %}">Job email</a>{% endif %}</p>
+{% if not connected %}<p class="note">Mailchimp isn't connected here, so you can preview the email and see who would get it, but not make the draft.</p>{% endif %}
+{% if last_draft %}<p class="note">Your last draft: <a href="{{ last_draft }}" target="_blank" rel="noopener">open it in Mailchimp</a>. Check it there, then press Send.</p>{% endif %}
+<form method="post">{% csrf_token %}
+<section class="card"><div class="head"><h2>1. Choose the {{ spec.nouns }}</h2><p>{{ spec.pick_note }}</p></div>
+{% for c in cards %}<label class="item"><input type="checkbox" name="items" value="{{ c.id }}"{% if c.id in picked %} checked{% endif %}><span>{% if kind == 'jobs' %}<strong>{{ c.title }}</strong><small>{{ c.location|default:'No location' }}{% if c.pay %} · {{ c.pay }}{% endif %}</small><small>{% for f in c.facts %}{{ f }}{% if not forloop.last %} · {% endif %}{% endfor %}</small>{% else %}<strong>{{ c.name }}</strong>{% if c.internal %}<span class="chip">Left out of reports</span>{% endif %}<small>{{ c.when }}{% if c.place %} · {{ c.place }}{% endif %}</small><small>Button: {{ c.button }}</small>{% endif %}</span></label>{% empty %}<p class="body">{{ spec.empty }}</p>{% endfor %}
+</section>
+<section class="card"><div class="head"><h2>2. Who gets it</h2><p>{{ spec.who_note }}</p></div>
+<div class="body">{% for value,label in modes.items %}<label class="opt"><input type="radio" name="mode" value="{{ value }}"{% if mode == value %} checked{% endif %}> {{ label }}</label>{% endfor %}</div>
+</section>
+<section class="card"><div class="head"><h2>3. Subject line</h2></div>
+<div class="body"><label for="me-subject">Subject</label><input type="text" id="me-subject" name="subject" maxlength="150" value="{{ subject }}">
+<label for="me-preview">Preview text</label><input type="text" id="me-preview" name="preview_text" maxlength="150" value="{{ preview_text }}"></div>
+<div class="actions"><button class="button secondary" type="submit" name="step" value="preview">Preview and count</button>{% if preview_html and connected %}<button class="button button-primary" type="submit" name="step" value="create">Make draft in Mailchimp</button>{% endif %}</div>
+</section>
+</form>
+{% if preview_html %}<section class="card"><div class="head"><h2>Preview</h2><p>Making the draft sends nothing. You'll check it in Mailchimp and press Send there.</p></div>
+<p class="count"><strong>{{ preview_count }}</strong> {{ preview_count|pluralize:"person,people" }} would get this{% if states %} · {{ states|join:', ' }}{% endif %}.{% if missing_state %} No state found for: {{ missing_state|join:', ' }}.{% endif %}</p>
+<iframe class="frame" title="Email preview" sandbox srcdoc="{{ preview_html|force_escape }}"></iframe></section>{% endif %}
+</div>{% endblock %}

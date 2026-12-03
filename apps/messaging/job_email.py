@@ -98,19 +98,16 @@ def render(cards, *, headline="New jobs this month"):
     return render_to_string("messaging/mailchimp/job_postings.html", {"jobs": cards, "headline": headline})
 
 
-def create_draft(*, actor, cards, mode, subject, preview_text=""):
-    """Make the Mailchimp draft. Returns (edit_url, recipient_count). Sends nothing."""
+def make_draft(*, actor, emails, html, subject, preview_text, label, audit_objects):
+    """Put these people in a Mailchimp tag and make a draft campaign. Returns the edit link. Sends nothing."""
     if not mailchimp.connected():
-        raise mailchimp.MailchimpError("Mailchimp isn't connected. Connect it under Settings → Connections.")
-    if not cards:
-        raise mailchimp.MailchimpError("Choose at least one job.")
-    emails = recipients(cards, mode)
+        raise mailchimp.MailchimpError("Mailchimp isn't connected. Connect it under Settings \u2192 Connections.")
     if not emails:
-        raise mailchimp.MailchimpError("No one on the email news list matches those jobs. Try a wider choice of who gets it.")
+        raise mailchimp.MailchimpError("No one on the email news list matches. Try a wider choice of who gets it.")
     key, audience = mailchimp.credentials()
     stamp = timezone.localtime().strftime("%b %-d, %Y %-I:%M %p")
     segment = mailchimp.call("POST", f"/lists/{audience}/segments",
-                             body={"name": f"Job email {stamp}"[:100], "static_segment": []})
+                             body={"name": f"{label} {stamp}"[:100], "static_segment": []})
     for start in range(0, len(emails), 500):
         mailchimp.call("POST", f"/lists/{audience}/segments/{segment['id']}",
                        body={"members_to_add": emails[start:start + 500]})
@@ -119,16 +116,25 @@ def create_draft(*, actor, cards, mode, subject, preview_text=""):
         "type": "regular",
         "recipients": {"list_id": audience, "segment_opts": {"saved_segment_id": segment["id"]}},
         "settings": {"subject_line": subject[:150], "preview_text": preview_text[:150],
-                     "title": f"Job postings {stamp}"[:100],
+                     "title": f"{label} {stamp}"[:100],
                      "from_name": defaults.get("from_name") or "Built to Work",
                      "reply_to": defaults.get("from_email") or "noreply@built2work.com"},
     })
-    mailchimp.call("PUT", f"/campaigns/{campaign['id']}/content", body={"html": render(cards)})
-    from apps.recruiting.foundation import audit
+    mailchimp.call("PUT", f"/campaigns/{campaign['id']}/content", body={"html": html})
+    from apps.core.audit import record_audit
+    for item in audit_objects:
+        record_audit(actor=actor, action="messaging.mailchimp_draft_created", instance=item, source="mailchimp_draft",
+                     new_data={"campaign": campaign.get("id"), "kind": label, "recipients": len(emails)},
+                     reason=f"Included in a {label.lower()} draft in Mailchimp")
+    return f"https://{mailchimp._datacenter(key)}.admin.mailchimp.com/campaigns/edit?id={campaign.get('web_id', '')}"
+
+
+def create_draft(*, actor, cards, mode, subject, preview_text=""):
+    """Make the job email draft. Returns (edit_url, recipient_count). Sends nothing."""
+    if not cards:
+        raise mailchimp.MailchimpError("Choose at least one job.")
     from apps.recruiting.models import RecruitingOpportunity
-    for item in RecruitingOpportunity.objects.filter(pk__in=[c["id"] for c in cards]):
-        audit(actor, "job_email.draft_created", item,
-              data={"campaign": campaign.get("id"), "jobs": len(cards), "mode": mode, "recipients": len(emails)},
-              why="Included in a job email draft in Mailchimp")
-    edit_url = f"https://{mailchimp._datacenter(key)}.admin.mailchimp.com/campaigns/edit?id={campaign.get('web_id', '')}"
-    return edit_url, len(emails)
+    emails = recipients(cards, mode)
+    url = make_draft(actor=actor, emails=emails, html=render(cards), subject=subject, preview_text=preview_text,
+                     label="Job email", audit_objects=RecruitingOpportunity.objects.filter(pk__in=[c["id"] for c in cards]))
+    return url, len(emails)

@@ -1,0 +1,99 @@
+{% autoescape on %}<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="x-apple-disable-message-reformatting">
+<title>*|MC:SUBJECT|*</title>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style type="text/css">
+body{margin:0;padding:0;background-color:#2b2b2b;}
+table{border-collapse:collapse;}
+img{border:0;display:block;outline:none;text-decoration:none;}
+a{color:#CE202F;}
+.an{font-family:Anton,Impact,'Arial Narrow',Arial,sans-serif;font-weight:normal;text-transform:uppercase;letter-spacing:1px;}
+.bd{font-family:Roboto,Arial,Helvetica,sans-serif;}
+.btn a{color:#FFFFFF !important;text-decoration:none !important;}
+@media only screen and (max-width:620px){
+  .wrap{width:100% !important;}
+  .px{padding-left:24px !important;padding-right:24px !important;}
+  .hero-title{font-size:36px !important;}
+  .logo{width:280px !important;}
+}
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:#2b2b2b;">
+<span style="display:none;font-size:1px;color:#2b2b2b;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">*|MC_PREVIEW_TEXT|*</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" background="https://mcusercontent.com/73703de93c75c4d347eba9346/images/67d4943d-1cee-c836-b5f2-3f3993a64276.jpg" bgcolor="#2b2b2b" style="background-color:#2b2b2b;background-image:url('https://mcusercontent.com/73703de93c75c4d347eba9346/images/67d4943d-1cee-c836-b5f2-3f3993a64276.jpg');background-repeat:repeat;">
+<tr><td align="center" style="padding:0;">
+
+<table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
+
+<!-- Logo -->
+<tr><td align="center" bgcolor="#000000" style="background-color:#000000;padding:34px 40px;">
+<a href="https://builttoworkusa.com" target="_blank"><img class="logo" src="https://brand-assets.mailchimp.com/01M8W4NEP5WMKR9WVFRZJTQTJT.png" width="340" alt="Built to Work" style="width:340px;max-width:100%;height:auto;"></a>
+</td></tr>
+
+<!-- Title -->
+<tr><td class="px" bgcolor="#2A2A2A" background="https://mcusercontent.com/73703de93c75c4d347eba9346/images/3181213d-2184-316b-287f-033ed5cd6588.jpg" style="background-color:#2A2A2A;background-image:linear-gradient(rgba(0,0,0,0.45),rgba(0,0,0,0.75)),url('https://mcusercontent.com/73703de93c75c4d347eba9346/images/3181213d-2184-316b-287f-033ed5cd6588.jpg');background-size:cover;background-position:center;padding:110px 40px 30px 40px;">
+<div mc:edit="title">
+<h1 class="an hero-title" style="margin:0;font-family:Anton,Impact,'Arial Narrow',Arial,sans-serif;font-weight:normal;font-size:46px;line-height:1.05;color:#FFFFFF;text-transform:uppercase;letter-spacing:1px;">{{ headline|upper }}</h1>
+<p style="margin:8px 0 0 0;font-family:Anton,Impact,'Arial Narrow',Arial,sans-serif;font-size:20px;line-height:1.2;color:#CE202F;text-transform:uppercase;letter-spacing:1px;">COME SEE THE TRAILER</p>
+</div>
+</td></tr>
+
+<!-- Greeting -->
+<tr><td class="px bd" bgcolor="#3A281E" background="https://mcusercontent.com/73703de93c75c4d347eba9346/images/0dd12ff6-a1ee-cd2c-5726-517bcea9c26c.jpg" style="background-color:#3A281E;background-image:url('https://mcusercontent.com/73703de93c75c4d347eba9346/images/0dd12ff6-a1ee-cd2c-5726-517bcea9c26c.jpg');background-repeat:repeat;padding:30px 40px;font-family:Roboto,Arial,Helvetica,sans-serif;font-size:17px;line-height:1.6;color:#FFFFFF;">
+<div mc:edit="intro">Hi *|FNAME|*,<br><br>Here's where Built to Work is headed next. Come try the simulators, meet employers, and see what's out there. Bring a friend.</div>
+</td></tr>
+
+<!-- Event cards -->
+<tr><td class="px" bgcolor="#ECE9E2" style="background-color:#ECE9E2;padding:30px 40px 14px 40px;">
+
+{% for ev in events %}<table mc:repeatable="events" mc:variant="Event card" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px 0;background-color:#FFFFFF;border:1px solid #D9D6CF;">
+<tr><td height="6" colspan="2" bgcolor="#CE202F" style="background-color:#CE202F;height:6px;font-size:0;line-height:0;">&nbsp;</td></tr>
+<tr>
+<td width="84" valign="top" style="padding:20px 0 22px 22px;width:84px;">
+<table role="presentation" width="72" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#CE202F" style="background-color:#CE202F;padding:8px 0;font-family:Anton,Impact,'Arial Narrow',Arial,sans-serif;color:#FFFFFF;text-transform:uppercase;">
+<span style="font-size:15px;letter-spacing:1px;">{{ ev.month }}</span><br><span style="font-size:32px;line-height:1;">{{ ev.day }}</span>
+</td></tr></table>
+</td>
+<td valign="top" style="padding:20px 22px 22px 16px;">
+<div mc:edit="event_name"><h2 style="margin:0;font-family:Anton,Impact,'Arial Narrow',Arial,sans-serif;font-weight:normal;font-size:24px;line-height:1.1;color:#111111;text-transform:uppercase;letter-spacing:1px;">{{ ev.name|upper }}</h2></div>
+{% if ev.place %}<div mc:edit="event_place" style="margin:8px 0 4px 0;font-family:Roboto,Arial,Helvetica,sans-serif;font-size:15px;color:#5F5E5A;">&#9679;&nbsp; {{ ev.place }}</div>{% endif %}
+<div mc:edit="event_when" style="margin:0 0 14px 0;font-family:Roboto,Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#111111;">{{ ev.when }}</div>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="btn" bgcolor="#CE202F" style="background-color:#CE202F;border-radius:4px;">
+<div mc:edit="event_button"><a href="{{ ev.link }}" target="_blank" style="display:inline-block;padding:12px 28px;font-family:Anton,Impact,'Arial Narrow',Arial,sans-serif;font-size:17px;letter-spacing:1px;text-transform:uppercase;color:#FFFFFF;text-decoration:none;">{{ ev.button|upper }}</a></div>
+</td></tr></table>
+</td>
+</tr>
+</table>
+{% endfor %}
+</td></tr>
+
+<!-- Closing -->
+<tr><td class="px" align="center" bgcolor="#2F2F2F" background="https://mcusercontent.com/73703de93c75c4d347eba9346/images/db0ca0d6-c974-4688-d4ca-439bbb85d181.jpg" style="background-color:#2F2F2F;background-image:url('https://mcusercontent.com/73703de93c75c4d347eba9346/images/db0ca0d6-c974-4688-d4ca-439bbb85d181.jpg');background-repeat:repeat;padding:36px 40px;">
+<div mc:edit="closing_box">
+<p style="margin:0 0 6px 0;font-family:Anton,Impact,'Arial Narrow',Arial,sans-serif;font-size:26px;line-height:1.1;color:#FFFFFF;text-transform:uppercase;letter-spacing:1px;">CAN'T MAKE IT?</p>
+<p style="margin:0 0 20px 0;font-family:Roboto,Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#E6E6E6;">You can still find work through us. Sign in to see open jobs and keep your profile up to date.</p>
+</div>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr><td class="btn" bgcolor="#CE202F" style="background-color:#CE202F;border-radius:4px;">
+<a href="https://app.builttoworkusa.com/participants/login/" target="_blank" style="display:inline-block;padding:14px 32px;font-family:Anton,Impact,'Arial Narrow',Arial,sans-serif;font-size:18px;letter-spacing:1px;text-transform:uppercase;color:#FFFFFF;text-decoration:none;">SIGN IN TO MY ACCOUNT</a>
+</td></tr></table>
+</td></tr>
+
+<!-- Footer -->
+<tr><td class="px" align="center" bgcolor="#111111" style="background-color:#111111;padding:28px 40px 26px 40px;font-family:Roboto,Arial,Helvetica,sans-serif;font-size:12px;line-height:1.7;color:#BBBBBB;">
+<a href="https://builttoworkusa.com" target="_blank"><img src="https://brand-assets.mailchimp.com/01M8W4NEP5WMKR9WVFRZJTQTJT.png" width="200" alt="Built to Work" style="width:200px;max-width:100%;height:auto;margin:0 auto 14px auto;"></a>
+<a href="*|ARCHIVE|*" style="color:#BBBBBB;">View in browser</a><br>
+<em>Copyright &copy; *|CURRENT_YEAR|* *|LIST:COMPANY|*. All rights reserved.</em><br>
+Our mailing address: *|LIST:ADDRESSLINE|*<br>
+<a href="*|UPDATE_PROFILE|*" style="color:#BBBBBB;">Update your preferences</a> or <a href="*|UNSUB|*" style="color:#BBBBBB;">unsubscribe</a>
+</td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+{% endautoescape %}
