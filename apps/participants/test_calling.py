@@ -117,12 +117,15 @@ class CallingTests(TestCase):
         ParticipantVerificationRecord.objects.create(participant=self.bob, qualification=qualification, status="verified",
             method="staff_confirmed", evidence_notes="Checked the card", reviewer=self.manager, reviewed_at=now)
         today = timezone.localdate()
-        card = calling.scorecard(self.intern.pk, today, today)
+        # The survey emails above are a few hours old; start the range on the day of the oldest one so this
+        # also holds when it runs just after midnight (the nightly release runs about 3 AM).
+        first = timezone.localtime(now - timedelta(hours=6)).date()
+        card = calling.scorecard(self.intern.pk, first, today)
         totals = card["totals"]
         self.assertEqual((totals["calls"], totals["talked"], totals["profiles"]), (2, 1, 1))
         self.assertEqual((totals["culture_index"], totals["resume"], totals["certification"]), (1, 1, 1))
         self.assertEqual(totals["emails"], 1)  # only the intern's own survey email
-        other = calling.scorecard(self.other.pk, today, today)["totals"]
+        other = calling.scorecard(self.other.pk, first, today)["totals"]
         self.assertEqual(other["culture_index"], 0)
 
     def test_participant_self_upload_counts_for_assigned_staff(self):
