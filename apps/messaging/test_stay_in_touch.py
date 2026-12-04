@@ -50,10 +50,14 @@ class StayInTouchTests(TestCase):
         self.assertIn("Watkinsville", body)  # no company signature in tests, so the address is added
         self.assertIn("at one of our events", body)
         ask = StayInTouchAsk.objects.get()
-        url = sit.link(ask)
-        self.assertIn(url, body)
+        # The link carries the second it was made, so take it from the email rather than rebuilding it
+        # (a rebuilt one can differ if the clock ticks over in between).
+        import re
+        found = re.search(r"https://app\.example\.test(/messaging/stay-in-touch/[^\s/]+/)", body)
+        self.assertIsNotNone(found, body)
+        path = found.group(1)
+        self.assertTrue(sit.link(ask).startswith("https://app.example.test/messaging/stay-in-touch/"))
         self.assertEqual(sit.config()["state"], "done")
-        path = url.replace("https://app.example.test", "")
         self.client.logout()
         page = self.client.get(path)
         self.assertContains(page, "Both email and text")
