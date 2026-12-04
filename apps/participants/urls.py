@@ -45,6 +45,7 @@ urlpatterns = [
     path("staff/intake-forms/", intake_config_views.index, name="intake-config-index"),
     path("staff/intake-forms/<int:form_id>/", intake_config_views.detail, name="intake-config-detail"),
     path("staff/intake-forms/<int:form_id>/results/", form_results.results, name="intake-config-results"),
+    path("staff/intake-forms/<int:form_id>/results/attempts/", form_results.attempts, name="intake-config-attempts"),
     path("staff/intake-forms/<int:form_id>/questions/add/", intake_config_views.edit, name="intake-config-question-add"),
     path("staff/intake-forms/<int:form_id>/questions/<str:key>/", intake_config_views.edit, name="intake-config-question"),
     path("staff/intake-forms/<int:form_id>/experience/<str:key>/", intake_config_views.edit, {"child": True}, name="intake-config-child"),

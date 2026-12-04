@@ -1,0 +1,16 @@
+{% extends 'participants/intake_operations_base.html' %}{% load static %}{% block intake_content %}<link rel="stylesheet" href="{% static 'participants/forms_area.css' %}?v=fa-8">
+<div class="fa-page fr-page">
+<a class="event-back" href="{% url 'participants:intake-config-results' intake_form.pk %}{% if query %}?{{ query }}{% endif %}">← Results</a>
+<header class="fr-head"><div><h2>Sign-up attempts</h2><p>Everyone who started <strong>{{ intake_form.name }}</strong>, newest first. Mark staff test runs as tests: they're left out of the Results numbers and downloads, and never get the finish-your-sign-up email. You can count them again any time.</p></div></header>
+{% if messages %}{% for m in messages %}<p class="fr-note fr-flash" role="status">{{ m }}</p>{% endfor %}{% endif %}
+<form method="post" class="card fr-attempts">{% csrf_token %}
+<div class="fr-attempts-bar"><span>{{ rows|length }} shown · {{ tests }} marked as tests{% if suggested %} · <strong>{{ suggested }} look like tests</strong> (ticked for you){% endif %}</span>
+<span><button class="button button-primary" type="submit" name="action" value="mark">Mark ticked as tests</button> <button class="button secondary" type="submit" name="action" value="unmark">Count ticked again</button></span></div>
+<div class="table-wrap"><table class="fr-table"><thead><tr><th scope="col"><span class="visually-hidden">Pick</span></th><th scope="col">Started</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Got to</th><th scope="col">Where</th><th scope="col">Finish email</th><th scope="col">Test?</th></tr></thead>
+<tbody>{% for r in rows %}<tr{% if r.session.test_run %} class="fr-is-test"{% endif %}>
+<td><input type="checkbox" name="session" value="{{ r.session.pk }}" aria-label="Pick {{ r.name|default:'this attempt' }}"{% if r.hint %} checked{% endif %}></td>
+<td>{{ r.started|date:'M j, g:i A' }}</td><td>{{ r.name|default:'—' }}</td><td>{{ r.email|default:'—' }}</td>
+<td>{{ r.step|default:'—' }}</td><td>{{ r.where }}{% if r.event %} · {{ r.event.name }}{% endif %}</td><td>{% if r.emailed %}Sent{% else %}—{% endif %}</td>
+<td>{% if r.session.test_run %}<strong>Test</strong>{% elif r.hint %}<span class="fr-hint">{{ r.hint }}</span>{% else %}—{% endif %}</td></tr>
+{% empty %}<tr><td colspan="8">No one has started this form{% if f.start or f.end %} in these dates{% endif %}.</td></tr>{% endfor %}</tbody></table></div>
+</form></div>{% endblock %}

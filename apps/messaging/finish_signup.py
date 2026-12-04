@@ -94,7 +94,7 @@ def candidates(now=None):
     from apps.participants.models import Participant
     now = now or timezone.now()
     reminded = FinishSignupReminder.objects.values("session_id")
-    rows = (IntakeSession.objects.filter(channel="online", event__isnull=True, submission__isnull=True,
+    rows = (IntakeSession.objects.filter(channel="online", event__isnull=True, submission__isnull=True, test_run=False,
                                          updated_at__lte=now - WAIT, updated_at__gte=now - LATEST)
             .exclude(state="submitted").exclude(pk__in=reminded).order_by("updated_at"))
     out = []

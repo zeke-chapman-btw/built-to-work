@@ -47,7 +47,7 @@ def _window(qs, field, f):
 def submissions(form, f):
     qs = RegistrationSubmission.objects.filter(form_version__form=form, status="submitted").select_related(
         "participant", "event", "form_version")
-    qs = _window(qs, "submitted_at", f)
+    qs = _window(qs, "submitted_at", f).exclude(intake_session__test_run=True)
     if f["event"].isdigit():
         qs = qs.filter(event_id=int(f["event"]))
     if f["source"] == IMPORTED:
@@ -59,8 +59,10 @@ def submissions(form, f):
     return qs.order_by("-submitted_at")
 
 
-def sessions(form, f):
+def sessions(form, f, *, include_tests=False):
     qs = IntakeSession.objects.filter(form_version__form=form)
+    if not include_tests:
+        qs = qs.filter(test_run=False)
     qs = _window(qs, "created_at", f)
     if f["event"].isdigit():
         qs = qs.filter(event_id=int(f["event"]))
@@ -175,6 +177,72 @@ def results(request, form_id):
         "intake_form": form, "page_title": form.name + " · Results", "stats": summary(form, f), "rows": rows,
         "shown": len(rows), "f": f, "events": events, "sources": list(SOURCES.items()) + [(IMPORTED, "Imported from spreadsheets")],
         "query": request.GET.urlencode(), "filtered": any((f["start"], f["end"], f["event"], f["source"]))})
+
+
+def _staff_names_and_emails():
+    from django.contrib.auth import get_user_model
+    names, emails = set(), set()
+    for first, last, email in get_user_model().objects.filter(is_active=True, is_staff=True).values_list("first_name", "last_name", "email"):
+        if first and last:
+            names.add(f"{first} {last}".strip().lower())
+        if email:
+            emails.add(email.strip().lower())
+    return names, emails
+
+
+def _looks_like_test(answers, staff_names, staff_emails):
+    first, last = str(answers.get("first_name", "")).strip(), str(answers.get("last_name", "")).strip()
+    email = str(answers.get("email", "")).strip().lower()
+    if f"{first} {last}".lower() in staff_names:
+        return "Same name as a staff member"
+    if email and email in staff_emails:
+        return "A staff member's email"
+    blob = " ".join(str(v) for v in answers.values() if isinstance(v, str)).lower()
+    if any(word in blob.split() for word in ("test", "testing", "asdf")) or email.startswith("test") or "example." in email:
+        return "Says \"test\""
+    return ""
+
+
+@never_cache
+def attempts(request, form_id):
+    """Every start of this form, finished or not, so staff test runs can be marked and left out of the numbers."""
+    from django.contrib import messages
+    from django.shortcuts import redirect
+    from apps.core.audit import record_audit
+    from .intake_config_views import _form, require_admin
+    require_admin(request.user)
+    form = _form(form_id)
+    f = filters(request)
+    if request.method == "POST":
+        mark = request.POST.get("action") == "mark"
+        ids = request.POST.getlist("session")
+        rows = list(IntakeSession.objects.filter(form_version__form=form, pk__in=ids, test_run=not mark))
+        now = timezone.now()
+        for row in rows:
+            IntakeSession.objects.filter(pk=row.pk).update(test_run=mark, test_marked_at=now if mark else None,
+                                                           test_marked_by=request.user if mark else None)
+            record_audit(actor=request.user, action="participants.intake_session.test_run" if mark else "participants.intake_session.not_test_run",
+                         instance=row, source="form_results", old_data={"test_run": not mark}, new_data={"test_run": mark},
+                         reason="Marked as a staff test run" if mark else "Unmarked as a test run")
+        messages.success(request, f"{len(rows)} marked as test runs." if mark else f"{len(rows)} counted again.")
+        return redirect(request.get_full_path())
+    staff_names, staff_emails = _staff_names_and_emails()
+    from apps.messaging.models import FinishSignupReminder
+    qs = sessions(form, f, include_tests=True).select_related("event").order_by("-created_at")[:400]
+    sent = set(FinishSignupReminder.objects.filter(session__in=[s.pk for s in qs], status=FinishSignupReminder.Status.SENT).values_list("session_id", flat=True))
+    rows = []
+    for s in qs:
+        answers = s.answers or {}
+        rows.append({"session": s, "started": timezone.localtime(s.created_at, EASTERN),
+                     "name": " ".join(x for x in (str(answers.get("first_name", "")).strip(), str(answers.get("last_name", "")).strip()) if x),
+                     "email": answers.get("email", ""), "finished": s.state == "submitted",
+                     "step": "Finished" if s.state == "submitted" else STEPS.get(s.current_step, ""),
+                     "where": SOURCES.get(s.channel, s.channel), "event": s.event, "emailed": s.pk in sent,
+                     "hint": "" if s.test_run else _looks_like_test(answers, staff_names, staff_emails)})
+    return render(request, "participants/form_attempts.html", {
+        "intake_form": form, "page_title": form.name + " · Sign-up attempts", "rows": rows, "f": f,
+        "query": request.GET.urlencode(), "tests": sum(1 for r in rows if r["session"].test_run),
+        "suggested": sum(1 for r in rows if r["hint"])})
 
 
 def _csv(form, suffix):

@@ -67,6 +67,10 @@ class IntakeSession(TimestampedModel):
     context = models.JSONField(default=dict, blank=True)
     consent_accepted_at = models.DateTimeField(null=True, blank=True)
     submission = models.OneToOneField("participants.RegistrationSubmission", null=True, blank=True, on_delete=models.PROTECT, related_name="intake_session")
+    # Staff test runs: left out of form numbers, downloads and the finish-your-sign-up email. Reversible.
+    test_run = models.BooleanField(default=False, db_index=True)
+    test_marked_at = models.DateTimeField(null=True, blank=True)
+    test_marked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(current_step__gte=1, current_step__lte=4), name="intake_session_valid_step")]
 

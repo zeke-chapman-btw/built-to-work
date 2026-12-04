@@ -117,3 +117,51 @@ class FormResultsReminderTests(FormResultsDownloadTimesTests):
     test_finished_download_has_start_time_and_minutes = None
     test_stopped_partway_download = None
     test_downloads_are_admin_only = None
+
+
+class FormTestRunTests(FormResultsDownloadTimesTests):
+    test_finished_download_has_start_time_and_minutes = None
+    test_stopped_partway_download = None
+    test_downloads_are_admin_only = None
+
+    def test_marking_test_runs_removes_them_from_numbers_and_finish_email(self):
+        from apps.messaging import finish_signup
+        real = IntakeSession.objects.create(current_step=2, answers={"first_name": "SYNTHETIC", "last_name": "Real", "email": "real@mailbox.test"}, **self.fields)
+        mine = IntakeSession.objects.create(current_step=2, answers={"first_name": self.admin.first_name or "Pat", "last_name": "Tester",
+                                                                      "email": "test@example.test"}, **self.fields)
+        old = timezone.now() - timedelta(hours=30)
+        IntakeSession.objects.filter(pk__in=[real.pk, mine.pk]).update(updated_at=old, created_at=old)
+        attempts = reverse("participants:intake-config-attempts", args=[self.version.form.pk])
+        page = self.client.get(attempts).content.decode()
+        self.assertIn("real@mailbox.test", page)
+        self.assertIn("Says &quot;test&quot;", page)
+        self.assertIn("Started", self.client.get(self.url).content.decode())
+        response = self.client.post(attempts, {"action": "mark", "session": [str(mine.pk)]})
+        self.assertEqual(response.status_code, 302)
+        mine.refresh_from_db()
+        self.assertTrue(mine.test_run)
+        self.assertEqual(mine.test_marked_by, self.admin)
+        page = self.client.get(self.url).content.decode()
+        self.assertIn("Download people who stopped partway (1)", page)
+        self.assertNotIn(mine.pk, [s.pk for s, _ in finish_signup.candidates(now=timezone.now())])
+        self.assertIn(real.pk, [s.pk for s, _ in finish_signup.candidates(now=timezone.now())])
+        header, rows = self.rows("?download=stopped")
+        self.assertEqual([r[header.index("Email")] for r in rows], ["real@mailbox.test"])
+        # And it can be counted again.
+        self.client.post(attempts, {"action": "unmark", "session": [str(mine.pk)]})
+        mine.refresh_from_db()
+        self.assertFalse(mine.test_run)
+
+    def test_finished_test_run_leaves_the_totals(self):
+        now = timezone.now()
+        submission = RegistrationSubmission.objects.create(form_version=self.version, status="submitted", submitted_at=now,
+            answers={}, answer_snapshot={"contract": self.version.snapshot}, intake_metadata={"channel": "online"}, source="smart_intake")
+        done = IntakeSession.objects.create(current_step=4, state="submitted", submission=submission, **self.fields)
+        self.assertIn("Download all (1)", self.client.get(self.url).content.decode())
+        IntakeSession.objects.filter(pk=done.pk).update(test_run=True)
+        self.assertIn("Download all (0)", self.client.get(self.url).content.decode())
+
+    def test_attempts_page_is_admin_only(self):
+        self.client.logout()
+        attempts = reverse("participants:intake-config-attempts", args=[self.version.form.pk])
+        self.assertNotEqual(self.client.get(attempts).status_code, 200)
